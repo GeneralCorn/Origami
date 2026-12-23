@@ -13,7 +13,7 @@ import chromadb
 from chromadb.config import Settings
 
 from config import CHROMA_DIR, CHROMA_COLLECTION, SAVED_TAGS_FILE
-from services.embeddings import get_embedding_function
+from services.embeddings import current_dimensions, get_embedding_function
 from services.migrate import repair_embedding_function
 
 logger = logging.getLogger(__name__)
@@ -57,14 +57,50 @@ def _repair_once() -> None:
             logger.error(f"Embedding-function repair failed: {exc}", exc_info=True)
 
 
+# Every store written before the vector width could change holds 384-wide
+# vectors under the bare collection name.
+_BASE_WIDTH = 384
+
+
+def _collection_name() -> str:
+    """One collection per vector width.
+
+    Chroma fixes a collection's width at its first write, so the vectors
+    of a model with another width need a collection of their own.
+    """
+    width = current_dimensions()
+    return CHROMA_COLLECTION if width == _BASE_WIDTH else f"{CHROMA_COLLECTION}-{width}"
+
+
 def get_collection() -> chromadb.Collection:
     """Get or create the ChromaDB collection with cosine similarity."""
     _repair_once()
     return _client.get_or_create_collection(
-        name=CHROMA_COLLECTION,
+        name=_collection_name(),
         metadata={"hnsw:space": "cosine"},
         embedding_function=_ef,
     )
+
+
+def other_width_collections() -> list[chromadb.Collection]:
+    """Collections that hold this store's segments at another vector width."""
+    _repair_once()
+    active = _collection_name()
+    prefix = f"{CHROMA_COLLECTION}-"
+    return [
+        collection
+        for collection in _client.list_collections()
+        if collection.name != active
+        and (
+            collection.name == CHROMA_COLLECTION
+            or (collection.name.startswith(prefix) and collection.name[len(prefix):].isdigit())
+        )
+    ]
+
+
+def drop_collection(name: str) -> None:
+    """Delete one collection and its vectors."""
+    _client.delete_collection(name)
 
 
 def max_batch_size() -> int:

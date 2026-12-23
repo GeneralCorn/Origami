@@ -20,8 +20,15 @@ ranking", and none of them a model call:
 
 Metadata filters compose, so the agent (or a library view) can scope a
 search to screenshots, to OCR text, or to a set of items.
+
+With ORIGAMI_SEARCH_RERANK on, two more stages run before those
+adjustments. A keyword lane (services/keyword_index.py) is fused with the
+dense ranking, and a local cross-encoder (services/reranker.py) scores
+each surviving passage against the query. The keyword lane ranks what the
+exact-token lookup only finds, so the lookup is skipped in that mode.
 """
 
+import asyncio
 import logging
 import math
 import re
@@ -30,7 +37,10 @@ import time
 from collections import Counter, defaultdict
 from typing import Any
 
+from config import RERANK_DEPTH, SEARCH_RERANK
 from services.chroma import get_collection
+from services.keyword_index import keyword_search
+from services.reranker import relevance
 from services.schema import read_schema_fields
 
 logger = logging.getLogger(__name__)
@@ -52,6 +62,13 @@ EXACT_MATCH_FLOOR = 0.8
 EXACT_MATCH_LIMIT = 20
 MAX_EXACT_TOKENS = 5
 LINE_FREQUENCY_TTL_S = 120.0
+# The constant in reciprocal rank fusion. 60 is the value the method was
+# published with, and results are insensitive to it.
+RRF_K = 60
+# How many candidates each lane hands to the fusion. The cross-encoder
+# then reads only the best RERANK_DEPTH of the fused list, which is where
+# the time goes.
+FUSION_DEPTH = 50
 
 # Tickers ($NVDA, AAPL), versioned names (qwen2.5-vl, gpt-4o), dotted or
 # slashed identifiers (fastembed/qdrant, 2401.12345), package-like names.
@@ -204,6 +221,42 @@ def _hit(record_id: str, doc: str, metadata: dict, score: float, position: int) 
     }
 
 
+def _fuse_and_score(
+    collection,
+    query: str,
+    dense: dict[str, dict],
+    depth: int,
+    file_ids: list[str] | None,
+    source_types: list[str] | None,
+    modalities: list[str] | None,
+) -> dict[str, dict]:
+    """The keyword lane and the cross-encoder, for a search with reranking on.
+
+    The two lanes are fused by reciprocal rank, which reads only the
+    order each lane returned and so never compares a cosine with a BM25
+    score. The cross-encoder's score then replaces the cosine, already
+    in the 0 to 1 range, so the chrome and length adjustments apply to
+    it unchanged.
+    """
+    keyword_ids = keyword_search(collection, query, FUSION_DEPTH, file_ids, source_types, modalities)
+    fused: dict[str, float] = defaultdict(float)
+    for ranking in (list(dense), keyword_ids):
+        for rank, record_id in enumerate(ranking):
+            fused[record_id] += 1.0 / (RRF_K + rank + 1)
+    chosen = sorted(fused, key=fused.__getitem__, reverse=True)[:depth]
+
+    missing = [record_id for record_id in chosen if record_id not in dense]
+    if missing:
+        stored = collection.get(ids=missing, include=["metadatas", "documents"])
+        for position, record_id in enumerate(stored["ids"]):
+            dense[record_id] = _hit(record_id, stored["documents"][position], stored["metadatas"][position], 0.0, position)
+
+    candidates = [dense[record_id] for record_id in chosen if record_id in dense]
+    for hit, score in zip(candidates, relevance(query, [hit["text"] for hit in candidates])):
+        hit["score"] = score
+    return {hit["id"]: hit for hit in candidates}
+
+
 async def vector_search(
     query: str,
     n_results: int = 5,
@@ -227,7 +280,7 @@ async def vector_search(
         return []
 
     where = compose_where(file_ids, source_types, modalities)
-    fetch = min(max(n_results, 1) * OVERFETCH, total)
+    fetch = min(FUSION_DEPTH if SEARCH_RERANK else max(n_results, 1) * OVERFETCH, total)
     results = collection.query(query_texts=[query], n_results=fetch, where=where)
 
     hits: dict[str, dict] = {}
@@ -241,7 +294,8 @@ async def vector_search(
         record_id = ids[0][position] if ids and ids[0] else f"{metadata.get('file_id', '')}-{position}"
         hits[record_id] = _hit(record_id, doc, metadata, 1 - distance, position)
 
-    for token in exact_tokens(query):
+    tokens = [] if SEARCH_RERANK else exact_tokens(query)
+    for token in tokens:
         try:
             exact = collection.get(
                 where=where,
@@ -260,6 +314,10 @@ async def vector_search(
             else:
                 hits[record_id] = _hit(record_id, doc, metadata, EXACT_MATCH_FLOOR, position)
             hits[record_id]["matched_token"] = token
+
+    if SEARCH_RERANK:
+        depth = max(RERANK_DEPTH, n_results)
+        hits = await asyncio.to_thread(_fuse_and_score, collection, query, hits, depth, file_ids, source_types, modalities)
 
     counts, item_count = line_frequency(collection)
     return rerank(list(hits.values()), counts, item_count)[:n_results]

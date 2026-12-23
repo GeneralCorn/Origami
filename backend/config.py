@@ -192,6 +192,14 @@ LOOPS_BY_ROUTE: dict[str, int] = _parse_loops(os.getenv("ORIGAMI_LOOPS_BY_ROUTE"
 # and there is no way to A/B the resulting answer quality without a key.
 CHEAP_FINAL: bool = os.getenv("ORIGAMI_CHEAP_FINAL", "") not in ("", "0", "false", "False")
 
+# Add a keyword lane beside the dense one and let a local cross-encoder
+# pick the passages the agent reads. Off by default: the first search
+# downloads the reranker, and every search then costs one model pass per
+# candidate. docs/RETRIEVAL_BENCHMARK.md has what it buys.
+SEARCH_RERANK: bool = os.getenv("ORIGAMI_SEARCH_RERANK", "") not in ("", "0", "false", "False")
+RERANK_MODEL: str = os.getenv("ORIGAMI_RERANK_MODEL", "cross-encoder/ettin-reranker-17m-v1")
+RERANK_DEPTH: int = int(os.getenv("ORIGAMI_RERANK_DEPTH", "15"))
+
 # Answer every model call from a local stub and dump the would-be request
 # to disk instead of calling the API. Lets the whole pipeline, prompt
 # assembly, and cache-block structure be exercised with no API key.
