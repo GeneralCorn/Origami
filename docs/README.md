@@ -2,7 +2,7 @@
 
 Two kinds of document live here. The **specs** are the authority on what gets built and why, and are meant to be edited as decisions change. The **research** under `research/` is a dated snapshot of what was true when it was written, and should be corrected rather than quietly rewritten when it turns out to be wrong.
 
-Start with [PRODUCT_DIRECTION.md](PRODUCT_DIRECTION.md) for what this is for, then [STATUS.md](STATUS.md) for where it actually is, what is blocked, and what to pick up next.
+For a short description of what the app is and how it works, read [OVERVIEW.md](OVERVIEW.md). Start with [PRODUCT_DIRECTION.md](PRODUCT_DIRECTION.md) for what this is for, then [STATUS.md](STATUS.md) for where it actually is, what is blocked, and what to pick up next.
 
 ## Specs
 

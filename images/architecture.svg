@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="904" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" viewBox="0 0 760 904" role="img" aria-label="Sources are read and stored on the Mac, and only model calls leave it" font-size="11.5">
+<defs>
+<marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10z" fill="#b4bbd4">
+</path>
+</marker>
+<marker id="arch-arrow-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10z" fill="#4a3fe0">
+</path>
+</marker>
+</defs>
+<rect width="760" height="904" rx="12" fill="#ffffff"/>
+<text x="24" y="34" font-size="15" font-weight="600" fill="#14182b">Sources are read and stored on the Mac, and only model calls leave it</text>
+<text x="24" y="54" fill="#5d6485">Solid boxes exist today, dashed boxes are proposed, and the accent marks what leaves the Mac.</text>
+<g>
+<rect x="24" y="72" width="544" height="80" rx="8" fill="#eef0f7">
+</rect>
+<text x="40" y="93" font-size="13" font-weight="600" fill="#14182b">Sources</text>
+<rect x="40" y="104" width="116" height="32" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="98" y="124" text-anchor="middle" font-size="12" fill="#14182b">PDFs and papers</text>
+<rect x="172" y="104" width="116" height="32" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="230" y="124" text-anchor="middle" font-size="12" fill="#14182b">Screenshots</text>
+<rect x="304" y="104" width="116" height="32" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="362" y="124" text-anchor="middle" font-size="12" fill="#14182b">Notes, snippets</text>
+<rect x="436" y="104" width="116" height="32" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25" stroke-dasharray="5 4">
+</rect>
+<text x="494" y="124" text-anchor="middle" font-size="12" fill="#14182b">Calendar, photos</text>
+</g>
+<path d="M296 152V173" fill="none" stroke="#b4bbd4" stroke-width="1.25" marker-end="url(#arch-arrow)">
+</path>
+<g>
+<rect x="24" y="176" width="544" height="120" rx="8" fill="#eef0f7">
+</rect>
+<text x="40" y="197" font-size="13" font-weight="600" fill="#14182b">Ingest, on the Mac</text>
+<rect x="40" y="208" width="160" height="72" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="52" y="232" font-size="13" font-weight="600" fill="#14182b">Extract text</text>
+<text x="52" y="248" fill="#5d6485">PDF pages to chunks,</text>
+<text x="52" y="264" fill="#5d6485">screenshots by OCR</text>
+<rect x="216" y="208" width="160" height="72" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="228" y="232" font-size="13" font-weight="600" fill="#14182b">File by source</text>
+<text x="228" y="248" fill="#5d6485">into collections,</text>
+<text x="228" y="264" fill="#5d6485">with no model call</text>
+<rect x="392" y="208" width="160" height="72" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="404" y="232" font-size="13" font-weight="600" fill="#14182b">Stamp provenance</text>
+<text x="404" y="248" fill="#5d6485">origin, trust, and if</text>
+<text x="404" y="264" fill="#5d6485">a model wrote it</text>
+</g>
+<path d="M296 296V317" fill="none" stroke="#b4bbd4" stroke-width="1.25" marker-end="url(#arch-arrow)">
+</path>
+<g>
+<rect x="24" y="320" width="544" height="136" rx="8" fill="#eef0f7">
+</rect>
+<text x="40" y="341" font-size="13" font-weight="600" fill="#14182b">Stores: evidence and belief, kept apart</text>
+<path d="M200 396H216M376 396H392" fill="none" stroke="#b4bbd4" stroke-width="1.25">
+</path>
+<rect x="40" y="352" width="160" height="88" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="52" y="376" font-size="13" font-weight="600" fill="#14182b">Knowledge base</text>
+<text x="52" y="392" fill="#5d6485">items and segments,</text>
+<text x="52" y="408" fill="#5d6485">vectors in Chroma,</text>
+<text x="52" y="424" fill="#5d6485">the only thing cited</text>
+<rect x="216" y="352" width="160" height="88" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25" stroke-dasharray="5 4">
+</rect>
+<text x="228" y="376" font-size="13" font-weight="600" fill="#14182b">Provenance ledger</text>
+<text x="228" y="392" fill="#5d6485">set by the runtime,</text>
+<text x="228" y="408" fill="#5d6485">not by the model,</text>
+<text x="228" y="424" fill="#5d6485">ties belief to source</text>
+<rect x="392" y="352" width="160" height="88" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25" stroke-dasharray="5 4">
+</rect>
+<text x="404" y="376" font-size="13" font-weight="600" fill="#14182b">Personal context</text>
+<text x="404" y="392" fill="#5d6485">facts and episodes</text>
+<text x="404" y="408" fill="#5d6485">from your sessions,</text>
+<text x="404" y="424" fill="#5d6485">steers, never cited</text>
+</g>
+<path d="M296 456V477" fill="none" stroke="#b4bbd4" stroke-width="1.25" marker-end="url(#arch-arrow)">
+</path>
+<g>
+<rect x="24" y="480" width="544" height="120" rx="8" fill="#eef0f7">
+</rect>
+<text x="40" y="501" font-size="13" font-weight="600" fill="#14182b">Search</text>
+<rect x="40" y="512" width="160" height="72" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="52" y="536" font-size="13" font-weight="600" fill="#14182b">Dense search</text>
+<text x="52" y="552" fill="#5d6485">bge-small vectors,</text>
+<text x="52" y="568" fill="#5d6485">exact identifiers</text>
+<text x="208" y="553" text-anchor="middle" font-size="15" fill="#5d6485">+</text>
+<rect x="216" y="512" width="160" height="72" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="228" y="536" font-size="13" font-weight="600" fill="#14182b">Keyword lane</text>
+<text x="228" y="552" fill="#5d6485">BM25 over all text,</text>
+<text x="228" y="568" fill="#5d6485">fused by rank, optional</text>
+<path d="M377 548H390" fill="none" stroke="#b4bbd4" stroke-width="1.25" marker-end="url(#arch-arrow)">
+</path>
+<rect x="392" y="512" width="160" height="72" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="404" y="536" font-size="13" font-weight="600" fill="#14182b">Reranker</text>
+<text x="404" y="552" fill="#5d6485">a small local model</text>
+<text x="404" y="568" fill="#5d6485">reranks, optional</text>
+</g>
+<path d="M296 600V621" fill="none" stroke="#b4bbd4" stroke-width="1.25" marker-end="url(#arch-arrow)">
+</path>
+<g>
+<rect x="24" y="624" width="544" height="120" rx="8" fill="#eef0f7">
+</rect>
+<text x="40" y="645" font-size="13" font-weight="600" fill="#14182b">Agent</text>
+<rect x="40" y="656" width="160" height="72" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="52" y="680" font-size="13" font-weight="600" fill="#14182b">Route</text>
+<text x="52" y="696" fill="#5d6485">quick or deep path,</text>
+<text x="52" y="712" fill="#5d6485">under a spend budget</text>
+<path d="M201 692H214" fill="none" stroke="#b4bbd4" stroke-width="1.25" marker-end="url(#arch-arrow)">
+</path>
+<rect x="216" y="656" width="160" height="72" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="228" y="680" font-size="13" font-weight="600" fill="#14182b">Review</text>
+<text x="228" y="696" fill="#5d6485">checks its own hits,</text>
+<text x="228" y="712" fill="#5d6485">loops until enough</text>
+<path d="M377 692H390" fill="none" stroke="#b4bbd4" stroke-width="1.25" marker-end="url(#arch-arrow)">
+</path>
+<rect x="392" y="656" width="160" height="72" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="404" y="680" font-size="13" font-weight="600" fill="#14182b">Answer</text>
+<text x="404" y="696" fill="#5d6485">cites its passages,</text>
+<text x="404" y="712" fill="#5d6485">streams to the app</text>
+</g>
+<path d="M296 744V765" fill="none" stroke="#b4bbd4" stroke-width="1.25" marker-end="url(#arch-arrow)">
+</path>
+<g>
+<rect x="24" y="768" width="544" height="80" rx="8" fill="#eef0f7">
+</rect>
+<text x="40" y="789" font-size="13" font-weight="600" fill="#14182b">Surfaces</text>
+<rect x="40" y="800" width="116" height="32" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="98" y="820" text-anchor="middle" font-size="12" fill="#14182b">Chat and notes</text>
+<rect x="172" y="800" width="116" height="32" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="230" y="820" text-anchor="middle" font-size="12" fill="#14182b">Library</text>
+<rect x="304" y="800" width="116" height="32" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="362" y="820" text-anchor="middle" font-size="12" fill="#14182b">3D graph</text>
+<rect x="436" y="800" width="116" height="32" rx="8" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25" stroke-dasharray="5 4">
+</rect>
+<text x="494" y="820" text-anchor="middle" font-size="12" fill="#14182b">Claude Code</text>
+</g>
+<g>
+<rect x="592" y="176" width="144" height="568" rx="8" fill="#4a3fe0" fill-opacity="0.12" stroke="#4a3fe0" stroke-width="2">
+</rect>
+<text x="664" y="202" text-anchor="middle" font-size="13" font-weight="600" fill="#14182b">Claude API</text>
+<text x="664" y="220" text-anchor="middle" fill="#5d6485">hosted, your key</text>
+<path d="M568 248H589" fill="none" stroke="#4a3fe0" stroke-width="1.5" marker-end="url(#arch-arrow-out)">
+</path>
+<text x="604" y="252" font-weight="600" fill="#14182b">At PDF ingest:</text>
+<text x="604" y="268" fill="#14182b">each chunk, for a</text>
+<text x="604" y="284" fill="#14182b">context blurb</text>
+<text x="664" y="384" text-anchor="middle" fill="#5d6485">Nothing else</text>
+<text x="664" y="400" text-anchor="middle" fill="#5d6485">leaves the Mac</text>
+<path d="M568 680H589" fill="none" stroke="#4a3fe0" stroke-width="1.5" marker-end="url(#arch-arrow-out)">
+</path>
+<text x="604" y="684" font-weight="600" fill="#14182b">On each question:</text>
+<text x="604" y="700" fill="#14182b">top passages and</text>
+<text x="604" y="716" fill="#14182b">the open note</text>
+</g>
+<g>
+<rect x="24" y="866" width="20" height="12" rx="3" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25">
+</rect>
+<text x="52" y="876" fill="#5d6485">exists today</text>
+<rect x="150" y="866" width="20" height="12" rx="3" fill="#ffffff" stroke="#b4bbd4" stroke-width="1.25" stroke-dasharray="5 4">
+</rect>
+<text x="178" y="876" fill="#5d6485">proposed</text>
+<rect x="262" y="866" width="20" height="12" rx="3" fill="#4a3fe0" fill-opacity="0.12" stroke="#4a3fe0" stroke-width="2">
+</rect>
+<text x="290" y="876" fill="#5d6485">leaves the Mac</text>
+</g>
+</svg>
