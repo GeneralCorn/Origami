@@ -1,5 +1,5 @@
 const benchmark = [
-  { label: "Vector search alone", value: 42 },
+  { label: "Default search", value: 42 },
   { label: "With keyword lane and reranker", value: 55 },
 ];
 
@@ -43,10 +43,10 @@ const notPlanned = [
   },
 ];
 
-function ReviewBadge() {
+function NewBadge() {
   return (
     <span className="inline-block self-start rounded-full bg-accent-wash px-3 py-1 text-sm font-semibold text-accent">
-      In review
+      New
     </span>
   );
 }
@@ -67,26 +67,27 @@ function PlainList({ title, items }: { title: string; items: typeof waiting }) {
   );
 }
 
-const reviewCardClass = "rounded-[2rem] border border-line bg-surface p-6 sm:p-8";
-const reviewTitleClass = "mt-4 font-display text-2xl leading-tight font-semibold tracking-tight";
+const featureCardClass = "rounded-[2rem] border border-line bg-surface p-6 sm:p-8";
+const featureTitleClass = "mt-4 font-display text-2xl leading-tight font-semibold tracking-tight";
 
 export function Roadmap() {
   return (
     <section id="next" className="mx-auto max-w-[1200px] px-5 pt-24 sm:px-8 lg:pt-32">
       <div className="max-w-[40rem]">
-        <h2 className="display text-4xl sm:text-5xl">What is next.</h2>
+        <h2 className="display text-4xl sm:text-5xl">What is new, and what is next.</h2>
         <p className="mt-5 text-lg leading-relaxed text-muted">
-          Three pieces of work are written and in review. None of them is in the app you can build
-          today.
+          Three pieces of work landed in December 2026 and are in the app you can build today.
+          What still waits is listed below, with what it waits on.
         </p>
       </div>
       <div className="mt-12 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <article className={`${reviewCardClass} flex flex-col`}>
-          <ReviewBadge />
-          <h3 className={reviewTitleClass}>Better search, still on your Mac</h3>
+        <article className={`${featureCardClass} flex flex-col`}>
+          <NewBadge />
+          <h3 className={featureTitleClass}>Better search, still on your Mac</h3>
           <p className="mt-3 max-w-[32rem] leading-relaxed text-muted">
-            An optional keyword lane and a local reranker for search. On a benchmark of 180
-            questions over 46 papers, they raised top-five accuracy from 42 to 55 percent.
+            An optional keyword lane and a local reranker for search, off until you switch them
+            on. On a benchmark of 180 questions over 46 papers, they raised top-five accuracy
+            from 42 to 55 percent.
           </p>
           <dl className="mt-auto flex flex-col gap-4 pt-8">
             {benchmark.map((row) => (
@@ -108,17 +109,17 @@ export function Roadmap() {
           </dl>
         </article>
         <div className="grid gap-5">
-          <article className={reviewCardClass}>
-            <ReviewBadge />
-            <h3 className={reviewTitleClass}>A screenshot pipeline</h3>
+          <article className={featureCardClass}>
+            <NewBadge />
+            <h3 className={featureTitleClass}>A screenshot pipeline</h3>
             <p className="mt-3 leading-relaxed text-muted">
               Reads screenshots with on-device OCR and files them into collections and notes. It
               runs fully on your Mac.
             </p>
           </article>
-          <article className={reviewCardClass}>
-            <ReviewBadge />
-            <h3 className={reviewTitleClass}>A 3D map of the library</h3>
+          <article className={featureCardClass}>
+            <NewBadge />
+            <h3 className={featureTitleClass}>A 3D map of the library</h3>
             <p className="mt-3 leading-relaxed text-muted">
               One node per item, linked to its nearest neighbours and grouped into labelled
               clusters.

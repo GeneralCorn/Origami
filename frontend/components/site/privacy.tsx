@@ -9,7 +9,7 @@ const staysLocal = [
   },
   {
     title: "Reading screenshots",
-    body: "A vision model served by Ollama on your Mac describes each screenshot and extracts its text.",
+    body: "The macOS Vision framework reads the text of each screenshot on the device. A vision model served by Ollama can add a caption, also on your Mac.",
   },
   {
     title: "No account and no telemetry",

@@ -26,8 +26,8 @@ export const faqItems: { question: string; answer: ReactNode }[] = [
     answer: (
       <p>
         PDFs, where each passage gets a short note placing it in the whole document before it is
-        embedded. Markdown notes, written and edited beside the chat. Screenshots, described by a
-        vision model that Ollama serves on your Mac. Text snippets you capture. Sources that need a
+        embedded. Markdown notes, written and edited beside the chat. Screenshots, read on the
+        device and filed into collections you define. Text snippets you capture. Sources that need a
         macOS permission, such as Calendar and Photos, wait for a signed build.
       </p>
     ),
@@ -49,9 +49,9 @@ export const faqItems: { question: string; answer: ReactNode }[] = [
     answer: (
       <p>
         Claude Haiku and Sonnet through the Anthropic API for the agent and for the notes written
-        during ingestion. qwen2.5-vl through Ollama for screenshots, which you can swap for another
-        vision model Ollama serves. bge-small-en-v1.5 for embeddings, running locally. Local text
-        generation is an open decision and is not available today.
+        during ingestion. The macOS Vision framework reads screenshot text on the device, and
+        qwen2.5vl through Ollama can add captions. bge-small-en-v1.5 computes the embeddings
+        locally. Local text generation is an open decision and is not available today.
       </p>
     ),
   },
@@ -77,14 +77,15 @@ export const faqItems: { question: string; answer: ReactNode }[] = [
     ),
   },
   {
-    question: "What is coming next?",
+    question: "What is new, and what is next?",
     answer: (
       <p>
-        Three pieces of work are in review and not yet in the app. A screenshot pipeline that reads
-        screenshots with on-device OCR and files them into collections and notes. A 3D map of the
-        library with one node per item. An optional keyword lane and local reranker for search,
-        which raised top-five accuracy from 42 to 55 percent on a benchmark of 180 questions over
-        46 papers.
+        Three pieces of work landed in December 2026: a screenshot pipeline that reads
+        screenshots with on-device OCR and files them into collections and notes, a 3D map of the
+        library with one node per item, and an optional keyword lane and local reranker for
+        search, which raised top-five accuracy from 42 to 55 percent on a benchmark of 180
+        questions over 46 papers. Next is a signed build, because Calendar, Reminders, Photos and
+        iMessage each wait on a macOS permission that needs one.
       </p>
     ),
   },

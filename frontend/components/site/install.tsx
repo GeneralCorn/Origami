@@ -14,8 +14,8 @@ const commandGroups = [
     lines: ["cd ../desktop", "npm install", "npm run dev"],
   },
   {
-    comment: "optional, for reading screenshots",
-    lines: ["ollama pull qwen2.5-vl:7b"],
+    comment: "optional, for screenshot captions",
+    lines: ["ollama pull qwen2.5vl:7b"],
   },
 ];
 
@@ -35,7 +35,7 @@ export function Install() {
           </p>
           <p className="mt-5 leading-relaxed text-muted">
             You also need an Anthropic API key, which ingestion and chat both use. Ollama is
-            optional and only reads screenshots.
+            optional and only writes screenshot captions.
           </p>
           <a href={readmeSetupUrl} className="text-link mt-6 inline-block">
             Read the full setup guide in the README
