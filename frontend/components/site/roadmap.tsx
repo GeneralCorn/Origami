@@ -1,139 +1,134 @@
-import { Reveal } from "@/components/site/reveal";
+const benchmark = [
+  { label: "Vector search alone", value: 42 },
+  { label: "With keyword lane and reranker", value: 55 },
+];
 
-const stations = [
+const waiting = [
   {
-    group: "On your Mac",
-    note: "Local APIs, so nothing leaves the machine. Each needs the signed build first, because macOS ties a permission grant to a stable signing identity.",
-    items: [
-      { name: "Calendar and Reminders", status: "Planned", detail: "EventKit" },
-      { name: "Photos", status: "Planned", detail: "PhotoKit" },
-      { name: "iMessage", status: "Opt-in", detail: "Full Disk Access, off by default" },
-    ],
+    name: "A signed, notarized app",
+    detail:
+      "Packaging already produces a DMG with the Python runtime inside. It stays unsigned until the project has an Apple Developer ID.",
   },
   {
-    group: "Services you already use",
-    note: "Opt-in, one at a time, using credentials you create. Origami ships no shared app that everyone authenticates through.",
-    items: [
-      { name: "Slack", status: "Opt-in", detail: "your own app manifest" },
-      { name: "Google Calendar", status: "Opt-in", detail: "your own OAuth client" },
-      { name: "Todoist", status: "Opt-in", detail: "personal API token" },
-    ],
+    name: "Calendar, Reminders, Photos and iMessage",
+    detail:
+      "macOS ties a permission grant to a signing identity, so each of these waits for the signed build.",
   },
   {
-    group: "Tools and models",
-    note: "The seams for both already exist in the code, which is what separates these from wishes.",
-    items: [
-      {
-        name: "MCP, both directions",
-        status: "Planned",
-        detail: "read from servers, expose your corpus read-only",
-      },
-      { name: "Local text generation", status: "Undecided", detail: "the model routing seam exists" },
-    ],
+    name: "Local text generation",
+    detail: "Undecided. The model routing seam exists, and the plan is to measure before choosing.",
   },
   {
-    group: "Other platforms",
-    note: "The shell is Electron, so Windows and Linux are reachable in principle. Nothing has been built or tested for either, and packaging today produces an arm64 macOS app only.",
-    items: [
-      { name: "Windows", status: "Not started", detail: "window chrome written, never run" },
-      { name: "Linux", status: "Not started", detail: "no packaging target yet" },
-    ],
+    name: "MCP, as client and as server",
+    detail: "Designed, then parked until the app has real users.",
   },
 ];
 
+const notPlanned = [
+  {
+    name: "WhatsApp",
+    detail: "There is no sanctioned route to personal message history.",
+  },
+  {
+    name: "Google Photos library sync",
+    detail: "Google removed the library-read scopes in March 2025.",
+  },
+  {
+    name: "Discord",
+    detail: "A bot only sees servers it is invited to, never your direct messages.",
+  },
+  {
+    name: "Windows, Linux and a hosted version",
+    detail: "Only an arm64 macOS app is built. Nothing has been tested elsewhere.",
+  },
+];
+
+function ReviewBadge() {
+  return (
+    <span className="inline-block self-start rounded-full bg-accent-wash px-3 py-1 text-sm font-semibold text-accent">
+      In review
+    </span>
+  );
+}
+
+function PlainList({ title, items }: { title: string; items: typeof waiting }) {
+  return (
+    <div>
+      <h3 className="font-display text-2xl font-semibold tracking-tight">{title}</h3>
+      <dl className="mt-5">
+        {items.map((item) => (
+          <div key={item.name} className="border-t border-line py-4">
+            <dt className="font-semibold">{item.name}</dt>
+            <dd className="mt-1 text-[0.95rem] leading-relaxed text-muted">{item.detail}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+const reviewCardClass = "rounded-[2rem] border border-line bg-surface p-6 sm:p-8";
+const reviewTitleClass = "mt-4 font-display text-2xl leading-tight font-semibold tracking-tight";
+
 export function Roadmap() {
   return (
-    <section id="roadmap" className="scroll-mt-20 border-t border-line">
-      <div className="mx-auto max-w-[1120px] px-6 py-24 md:px-8 lg:py-32">
-        <Reveal className="max-w-[42rem]">
-          <p className="eyebrow text-subtle">What comes next</p>
-          <h2 className="mt-5 font-serif text-4xl font-medium tracking-[-0.01em] text-balance sm:text-5xl">
-            Files are the floor, not the ceiling.
-          </h2>
-          <p className="mt-5 text-lg leading-relaxed text-muted">
-            Documents, notes, and screenshots are the base. The rest of what you know lives in
-            calendars, photo libraries, and message threads, and the point of one local index is
-            that it can hold all of it. Nothing below has shipped, and everything below is opt-in,
-            one source at a time.
+    <section id="next" className="mx-auto max-w-[1200px] px-5 pt-24 sm:px-8 lg:pt-32">
+      <div className="max-w-[40rem]">
+        <h2 className="display text-4xl sm:text-5xl">What is next.</h2>
+        <p className="mt-5 text-lg leading-relaxed text-muted">
+          Three pieces of work are written and in review. None of them is in the app you can build
+          today.
+        </p>
+      </div>
+      <div className="mt-12 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <article className={`${reviewCardClass} flex flex-col`}>
+          <ReviewBadge />
+          <h3 className={reviewTitleClass}>Better search, still on your Mac</h3>
+          <p className="mt-3 max-w-[32rem] leading-relaxed text-muted">
+            An optional keyword lane and a local reranker for search. On a benchmark of 180
+            questions over 46 papers, they raised top-five accuracy from 42 to 55 percent.
           </p>
-        </Reveal>
-
-        {/* The spine is a crease, drawn with the same dashed line as the fold
-            diagram in the hero, running the length of the timeline. */}
-        <div className="relative mt-20 pl-9 sm:pl-16">
-          <Reveal
-            variant="crease"
-            decorative
-            className="absolute top-4 bottom-4 left-[5px] w-px border-l border-dashed border-line-strong sm:left-[7px]"
-          />
-
-          {/* No stagger on the stations. A stagger only reads when the staggered
-              items are co-visible, and these are hundreds of pixels apart, each
-              armed by its own observer, so the delay was never perceived. */}
-          {stations.map((station, index) => (
-            <Reveal key={station.group}>
-              <div className={index === 0 ? "relative" : "relative mt-16"}>
-                <span
-                  aria-hidden="true"
-                  className="absolute top-[9px] -left-9 h-[11px] w-[11px] rotate-45 bg-accent sm:-left-16 sm:ml-0.5"
-                />
-                <h3 className="font-serif text-2xl font-medium tracking-tight">{station.group}</h3>
-                <p className="mt-3 max-w-[36rem] text-sm leading-relaxed text-subtle">
-                  {station.note}
-                </p>
-
-                <ul className="mt-7">
-                  {station.items.map((item) => (
-                    <li
-                      key={item.name}
-                      className="relative grid grid-cols-[1fr] gap-x-6 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6.5rem_minmax(0,14rem)_1fr] sm:items-baseline"
-                    >
-                      {/* Tick joining the entry back to the crease. */}
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-[1.7rem] -left-16 hidden w-9 border-t border-dashed border-line-strong sm:block"
-                      />
-                      <span className="font-mono text-[11px] tracking-[0.16em] text-accent uppercase">
-                        {item.status}
-                      </span>
-                      <span className="text-lg leading-snug">{item.name}</span>
-                      <span className="text-sm text-subtle">{item.detail}</span>
-                    </li>
-                  ))}
-                </ul>
+          <dl className="mt-auto flex flex-col gap-4 pt-8">
+            {benchmark.map((row) => (
+              <div key={row.label}>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-[0.95rem] text-muted">{row.label}</dt>
+                  <dd className="font-display text-xl font-semibold whitespace-nowrap tabular-nums">
+                    {row.value} percent
+                  </dd>
+                </div>
+                <div aria-hidden="true" className="mt-2 h-3 rounded-full bg-paper-deep">
+                  <div
+                    className={`h-full rounded-full ${row.value > 50 ? "bg-accent" : "bg-line-strong"}`}
+                    style={{ width: `${row.value}%` }}
+                  />
+                </div>
               </div>
-            </Reveal>
-          ))}
-
-          {/* Terminus. Hollow, because this is where the line stops rather than
-              another thing being planned. */}
-          <Reveal>
-            <div className="relative mt-16">
-              <span
-                aria-hidden="true"
-                className="absolute top-[9px] -left-9 h-[11px] w-[11px] rotate-45 border border-line-strong bg-paper sm:-left-16 sm:ml-0.5"
-              />
-              <h3 className="font-serif text-2xl font-medium tracking-tight text-muted">
-                And where the line stops
-              </h3>
-              <p className="mt-3 max-w-[38rem] leading-relaxed text-muted">
-                WhatsApp has no sanctioned path to personal messages, and neither does WeChat, whose
-                only message API serves business accounts reading their own support threads. Every
-                tool that claims otherwise is reading a local database it was never given
-                permission to read.
-              </p>
-              <p className="mt-4 max-w-[38rem] leading-relaxed text-muted">
-                Two others are narrower than they sound rather than forbidden. Google Photos lost
-                its library-read scopes, so the remaining routes are a per-session picker, which
-                cannot search anything you did not hand it, or a Takeout archive, which Google can
-                deliver to your Drive on a schedule. Discord permits a bot you invite to a server
-                you run, and it can read that server properly, but it will never see your direct
-                messages. Both are on the list because of what they can reach, not because reaching
-                for them would be wrong.
-              </p>
-            </div>
-          </Reveal>
+            ))}
+          </dl>
+        </article>
+        <div className="grid gap-5">
+          <article className={reviewCardClass}>
+            <ReviewBadge />
+            <h3 className={reviewTitleClass}>A screenshot pipeline</h3>
+            <p className="mt-3 leading-relaxed text-muted">
+              Reads screenshots with on-device OCR and files them into collections and notes. It
+              runs fully on your Mac.
+            </p>
+          </article>
+          <article className={reviewCardClass}>
+            <ReviewBadge />
+            <h3 className={reviewTitleClass}>A 3D map of the library</h3>
+            <p className="mt-3 leading-relaxed text-muted">
+              One node per item, linked to its nearest neighbours and grouped into labelled
+              clusters.
+            </p>
+          </article>
         </div>
+      </div>
+      <div className="mt-16 grid gap-12 md:grid-cols-2 md:gap-16">
+        <PlainList title="Waiting, and on what" items={waiting} />
+        <PlainList title="Not being built" items={notPlanned} />
       </div>
     </section>
   );

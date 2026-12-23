@@ -1,8 +1,15 @@
 export const repoUrl = "https://github.com/GeneralCorn/Origami";
 export const docsUrl = `${repoUrl}/tree/main/docs`;
-export const roadmapUrl = `${repoUrl}/blob/main/docs/ELECTRON_PORT_PLAN.md`;
+export const statusUrl = `${repoUrl}/blob/main/docs/STATUS.md`;
 export const licenseUrl = `${repoUrl}/blob/main/LICENSE`;
 export const readmeSetupUrl = `${repoUrl}#setup`;
+
+export const sectionLinks = [
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#privacy", label: "Privacy" },
+  { href: "/#next", label: "What is next" },
+  { href: "/#install", label: "Install" },
+];
 
 /**
  * Read the star count once, at build time.

@@ -1,57 +1,57 @@
 import Link from "next/link";
 import { FoldMark } from "@/components/site/logo";
-import { docsUrl, licenseUrl, repoUrl, roadmapUrl } from "@/lib/site";
+import { docsUrl, licenseUrl, repoUrl, sectionLinks, statusUrl } from "@/lib/site";
 
-const linkClass = "link-rule text-sm text-muted hover:text-ink";
+const linkClass = "text-muted transition-colors hover:text-accent";
+
+const projectLinks = [
+  { href: repoUrl, label: "GitHub" },
+  { href: statusUrl, label: "Project status" },
+  { href: docsUrl, label: "Docs" },
+  { href: licenseUrl, label: "MIT license" },
+];
+
+const siteLinks = [...sectionLinks, { href: "/faq", label: "FAQ" }];
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line bg-paper-deep/60">
-      <div className="mx-auto max-w-[1120px] px-6 py-14 md:px-8">
-        <div className="flex flex-col justify-between gap-10 sm:flex-row">
-          <div className="max-w-xs">
-            <div className="flex items-center gap-2.5">
+    <footer className="px-3 pb-3 sm:px-6 sm:pb-6">
+      <div className="mx-auto max-w-[1260px] rounded-[2rem] bg-paper-deep px-6 py-12 sm:rounded-[2.75rem] sm:px-12 sm:py-14">
+        <div className="flex flex-col justify-between gap-10 md:flex-row">
+          <div className="max-w-sm">
+            <div className="flex items-center gap-2">
               <FoldMark className="h-6 w-6 text-ink" />
-              <span className="font-serif text-xl leading-none tracking-tight">Origami</span>
+              <span className="font-display text-xl leading-none font-semibold tracking-tight">
+                Origami
+              </span>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-muted">
-              A local-first AI knowledge base, open source and MIT licensed. In active development.
+            <p className="mt-4 text-[0.95rem] leading-relaxed text-muted">
+              A local-first research workspace for macOS. Open source, MIT licensed and in active
+              development.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-10 sm:gap-16">
-            <div className="flex flex-col gap-3">
-              <span className="eyebrow text-subtle">Project</span>
-              <a href={repoUrl} className={linkClass}>
-                GitHub
-              </a>
-              <a href={roadmapUrl} className={linkClass}>
-                Roadmap
-              </a>
-              <a href={docsUrl} className={linkClass}>
-                Docs
-              </a>
-              <a href={licenseUrl} className={linkClass}>
-                License
-              </a>
-            </div>
-            <div className="flex flex-col gap-3">
-              <span className="eyebrow text-subtle">Site</span>
-              <Link href="/#capabilities" className={linkClass}>
-                Capabilities
-              </Link>
-              <Link href="/#install" className={linkClass}>
-                Install
-              </Link>
-              <Link href="/faq" className={linkClass}>
-                FAQ
-              </Link>
-            </div>
+          <div className="grid grid-cols-2 gap-10 text-[0.95rem] sm:gap-20">
+            <nav aria-label="Project" className="flex flex-col gap-3">
+              <p className="font-semibold">Project</p>
+              {projectLinks.map((link) => (
+                <a key={link.href} href={link.href} className={linkClass}>
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+            <nav aria-label="Site" className="flex flex-col gap-3">
+              <p className="font-semibold">This site</p>
+              {siteLinks.map((link) => (
+                <Link key={link.href} href={link.href} className={linkClass}>
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
           </div>
         </div>
-        <div className="mt-12 flex flex-col gap-2 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <span className="font-mono text-xs text-subtle">MIT licensed, 2026</span>
-          <span className="font-mono text-xs text-subtle">No account. No telemetry. No forms.</span>
-        </div>
+        <p className="mt-12 text-sm text-subtle">
+          This site has no account, no tracking and no forms. MIT licensed, 2026.
+        </p>
       </div>
     </footer>
   );
