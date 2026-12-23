@@ -1,15 +1,30 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, type ReactNode } from "react";
 
 import { ThemeProvider } from "@/lib/theme";
 import { Router } from "@/lib/router";
 
-import CapturePage from "./pages/capture";
+import { AppShell, PageHeader } from "@/components/layout/app-shell";
+
 import ChatPage from "./pages/chat";
-import DatabasePage from "./pages/database";
-import DigestPage from "./pages/digest";
-import GraphPage from "./pages/graph";
 import HomePage from "./pages/home";
-import LibraryPage from "./pages/library";
+
+// Every screen but the workspace loads on first visit, so the graph's 3D
+// library and the other views stay out of the chunk the window opens with.
+const CapturePage = lazy(() => import("./pages/capture"));
+const DatabasePage = lazy(() => import("./pages/database"));
+const DigestPage = lazy(() => import("./pages/digest"));
+const GraphPage = lazy(() => import("./pages/graph"));
+const LibraryPage = lazy(() => import("./pages/library"));
+
+const PAGE_FALLBACK = (
+  <AppShell>
+    <PageHeader title={null} />
+  </AppShell>
+);
+
+function lazyPage(page: ReactNode) {
+  return <Suspense fallback={PAGE_FALLBACK}>{page}</Suspense>;
+}
 
 // Dev-only CodeMirror 6 spike. The lazy() call has to sit inside the DEV
 // branch, not outside it: import.meta.env.DEV is replaced with a literal at
@@ -43,11 +58,11 @@ const SPIKE_ROUTES = import.meta.env.DEV
 const ROUTES = [
   { path: "/", element: <HomePage /> },
   { path: "/c/:id", element: <ChatPage /> },
-  { path: "/database", element: <DatabasePage /> },
-  { path: "/library", element: <LibraryPage /> },
-  { path: "/graph", element: <GraphPage /> },
-  { path: "/digest", element: <DigestPage /> },
-  { path: "/capture", element: <CapturePage /> },
+  { path: "/database", element: lazyPage(<DatabasePage />) },
+  { path: "/library", element: lazyPage(<LibraryPage />) },
+  { path: "/graph", element: lazyPage(<GraphPage />) },
+  { path: "/digest", element: lazyPage(<DigestPage />) },
+  { path: "/capture", element: lazyPage(<CapturePage />) },
   ...SPIKE_ROUTES,
 ];
 

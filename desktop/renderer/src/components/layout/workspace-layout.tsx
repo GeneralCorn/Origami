@@ -1,9 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { useNavigate } from "@/lib/router";
-import { AnimatePresence } from "motion/react";
-import { motion } from "motion/react";
-import { PanelLeft, Database, Calendar, ChevronLeft, Palette, Sun, Moon, Check, Images, Waypoints } from "lucide-react";
-import { useTheme, type Theme } from "@/lib/theme";
+import { ArrowLeft, MessageSquare } from "lucide-react";
+import { AppShell, HeaderButton, PageHeader } from "@/components/layout/app-shell";
 import {
   ResizableHandle,
   ResizablePanel,
@@ -27,17 +24,7 @@ interface WorkspaceLayoutProps {
   chatId?: string;
 }
 
-const THEME_OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "palenight", label: "Palenight", icon: Palette },
-];
-
 export default function WorkspaceLayout({ chatId }: WorkspaceLayoutProps) {
-  const navigate = useNavigate();
-  const { theme, setTheme } = useTheme();
-  const [themeOpen, setThemeOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [editorContent, setEditorContent] = useState("");
   const [viewMode, setViewMode] = useState<"research" | "reader">("research");
   const [readerPdfName, setReaderPdfName] = useState<string | null>(null);
@@ -220,6 +207,7 @@ export default function WorkspaceLayout({ chatId }: WorkspaceLayoutProps) {
       setActiveNoteId(created.id);
       setActiveTitle(created.title);
       setEditorContent(`# ${created.title}\n\n`);
+      setViewMode("research");
     } catch {
       // Failed to create
     }
@@ -285,7 +273,6 @@ export default function WorkspaceLayout({ chatId }: WorkspaceLayoutProps) {
   const handleOpenReader = useCallback((name: string) => {
     setReaderPdfName(name);
     setViewMode("reader");
-    setSidebarOpen(false);
   }, []);
 
   // Delete a note — optimistic: remove from UI first, backend in background
@@ -309,162 +296,62 @@ export default function WorkspaceLayout({ chatId }: WorkspaceLayoutProps) {
     [activeNoteId, notes, handleSelectNote, handleCreateNote, handleRefreshNotes]
   );
 
+  const isReading = viewMode === "reader" && readerPdfName !== null;
+
   return (
-    <div className="h-screen w-screen overflow-hidden relative">
-      {/* Header — also the window drag handle */}
-      <div className="titlebar flex items-center h-12 border-b border-thin border-border bg-background/80 backdrop-blur-md z-50 relative">
-        <motion.button
-          whileTap={{ scale: 0.98 }}
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="titlebar-interactive flex items-center justify-center h-8 w-8 rounded-md hover:bg-accent transition-colors duration-150"
-        >
-          <PanelLeft className="h-5 w-5 text-muted-foreground" />
-        </motion.button>
-        <span className="ml-2 text-base font-medium text-foreground">
-          Origami
-        </span>
-        <div className="ml-auto flex items-center gap-1">
-          <motion.button
-            whileTap={{ scale: 0.98 }}
-            onClick={() => navigate("/capture")}
-            className="titlebar-interactive flex items-center justify-center h-8 w-8 rounded-md hover:bg-accent text-muted-foreground transition-colors duration-150"
-            title="Screenshots"
-          >
-            <Images className="h-5 w-5" />
-          </motion.button>
-          <motion.button
-            whileTap={{ scale: 0.98 }}
-            onClick={() => navigate("/digest")}
-            className="titlebar-interactive flex items-center justify-center h-8 w-8 rounded-md hover:bg-accent text-muted-foreground transition-colors duration-150"
-            title="Weekly Digest"
-          >
-            <Calendar className="h-5 w-5" />
-          </motion.button>
-          <motion.button
-            whileTap={{ scale: 0.98 }}
-            onClick={() => navigate("/graph")}
-            className="titlebar-interactive flex items-center justify-center h-8 w-8 rounded-md hover:bg-accent text-muted-foreground transition-colors duration-150"
-            title="Knowledge graph"
-          >
-            <Waypoints className="h-5 w-5" />
-          </motion.button>
-          <motion.button
-            whileTap={{ scale: 0.98 }}
-            onClick={() => navigate("/database")}
-            className="titlebar-interactive flex items-center justify-center h-8 w-8 rounded-md hover:bg-accent text-muted-foreground transition-colors duration-150"
-            title="Knowledge Base"
-          >
-            <Database className="h-5 w-5" />
-          </motion.button>
-
-          {/* Theme switcher */}
-          <div className="relative">
-            <motion.button
-              whileTap={{ scale: 0.98 }}
-              onClick={() => setThemeOpen(!themeOpen)}
-              className="titlebar-interactive flex items-center justify-center h-8 w-8 rounded-md hover:bg-accent text-muted-foreground transition-colors duration-150"
-            >
-              {theme === "light" ? (
-                <Sun className="h-5 w-5" />
-              ) : theme === "dark" ? (
-                <Moon className="h-5 w-5" />
-              ) : (
-                <Palette className="h-5 w-5" />
-              )}
-            </motion.button>
-
-            {themeOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setThemeOpen(false)}
-                />
-                <div className="titlebar-interactive absolute right-0 top-full mt-1 z-50 w-40 rounded-md border border-border bg-popover shadow-lg py-1">
-                  {THEME_OPTIONS.map((opt) => {
-                    const Icon = opt.icon;
-                    const active = theme === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        onClick={() => {
-                          setTheme(opt.value);
-                          setThemeOpen(false);
-                        }}
-                        className={`flex items-center gap-2 w-full px-3 py-1.5 text-xs transition-colors ${
-                          active
-                            ? "text-foreground font-medium bg-accent/50"
-                            : "text-muted-foreground hover:bg-accent/50"
-                        }`}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                        <span className="flex-1 text-left">{opt.label}</span>
-                        {active && <Check className="h-3 w-3" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Main content */}
-      <div className="h-[calc(100vh-3rem)] relative">
-        {/* Document drawer overlay */}
-        <AnimatePresence>
-          {sidebarOpen && (
-            <>
-              {/* Backdrop */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                onClick={() => setSidebarOpen(false)}
-                className="absolute inset-0 z-30 bg-black/5"
-              />
-              {/* Drawer */}
-              <DocumentDrawer
-                notes={notes}
-                activeNoteId={activeNoteId}
-                onSelectNote={handleSelectNote}
-                onCreateNote={handleCreateNote}
-                onDeleteNote={handleDeleteNote}
-                onRefreshNotes={handleRefreshNotes}
-                onOpenReader={handleOpenReader}
-              />
-            </>
-          )}
-        </AnimatePresence>
-
-        {/* PDF reader overlays on top — panels stay mounted underneath */}
-        {viewMode === "reader" && readerPdfName && (
-          <div className="absolute inset-0 z-10 bg-background">
-            <PdfReader
-              name={readerPdfName}
-              onBack={() => setViewMode("research")}
+    <AppShell
+      sidebar={
+        <DocumentDrawer
+          notes={notes}
+          activeNoteId={activeNoteId}
+          onSelectNote={handleNavigateToNote}
+          onCreateNote={handleCreateNote}
+          onDeleteNote={handleDeleteNote}
+          onRefreshNotes={handleRefreshNotes}
+          onOpenReader={handleOpenReader}
+        />
+      }
+    >
+      <PageHeader
+        title={
+          isReading ? (
+            readerPdfName
+          ) : (
+            <input
+              type="text"
+              value={activeTitle}
+              onChange={(event) => handleTitleChange(event.target.value)}
+              placeholder="Untitled"
+              aria-label="Note title"
+              className="titlebar-interactive field-sizing-content -ml-1.5 min-w-24 max-w-[70%] truncate rounded-md bg-transparent px-1.5 py-0.5 text-sm font-semibold text-foreground outline-none placeholder:text-muted-foreground/50 focus-visible:ring-1 focus-visible:ring-ring"
             />
+          )
+        }
+      >
+        {isReading ? (
+          <HeaderButton icon={ArrowLeft} label="Back to notes" onClick={() => setViewMode("research")} />
+        ) : (
+          <HeaderButton icon={MessageSquare} label="Chat" onClick={toggleChat} isPressed={chatOpen} />
+        )}
+      </PageHeader>
+
+      <div className="relative min-h-0 flex-1">
+        {isReading && (
+          <div className="absolute inset-0 z-10 bg-background">
+            <PdfReader name={readerPdfName} />
           </div>
         )}
 
         <ResizablePanelGroup orientation="horizontal" className="h-full">
-          {/* Left: Markdown Editor */}
-          <ResizablePanel defaultSize={55} minSize={30}>
-            <MarkdownEditor
-              value={editorContent}
-              onChange={handleEditorChange}
-              title={activeTitle}
-              onTitleChange={handleTitleChange}
-            />
+          <ResizablePanel defaultSize="58%" minSize="30%">
+            <MarkdownEditor value={editorContent} onChange={handleEditorChange} />
           </ResizablePanel>
 
-          <ResizableHandle className="w-px bg-border hover:bg-ring transition-colors duration-150" />
+          <ResizableHandle className="w-px bg-border/70 transition-colors duration-150 hover:bg-ring" />
 
-          {/* Right: Chat (collapsible) */}
           <ResizablePanel
-            defaultSize={45}
-            minSize="350px"
+            defaultSize="42%"
+            minSize="340px"
             collapsible
             collapsedSize={0}
             panelRef={chatPanelRef}
@@ -480,23 +367,7 @@ export default function WorkspaceLayout({ chatId }: WorkspaceLayoutProps) {
             />
           </ResizablePanel>
         </ResizablePanelGroup>
-
-        {/* Chat pull tab */}
-        <motion.button
-          onClick={toggleChat}
-          initial={false}
-          animate={{
-            right: chatOpen ? -1 : 0,
-            opacity: chatOpen ? 0 : 1,
-          }}
-          whileHover={{ width: 36 }}
-          transition={{ type: "spring", stiffness: 400, damping: 30 }}
-          className="absolute top-1/2 -translate-y-1/2 z-20 flex items-center justify-center w-7 h-14 rounded-l-lg bg-muted border border-r-0 border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
-          style={{ pointerEvents: chatOpen ? "none" : "auto" }}
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </motion.button>
       </div>
-    </div>
+    </AppShell>
   );
 }

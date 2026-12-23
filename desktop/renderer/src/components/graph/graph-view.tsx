@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, LocateFixed, Orbit, Rows3, Search, Sparkles, X } from "lucide-react";
+import { LocateFixed, Orbit, Rows3, Search, Sparkles, X } from "lucide-react";
 
 import { fetchGraph, type GraphNode, type KnowledgeGraph } from "@/lib/api/graph";
+import { HeaderButton, PageHeader } from "@/components/layout/app-shell";
 import { useNavigate } from "@/lib/router";
 import { resolveHexColor, useTheme, type Theme } from "@/lib/theme";
 
@@ -245,36 +246,20 @@ export function GraphView() {
   const modelName = graph?.model.split(":").pop()?.split("/").pop() ?? "";
 
   return (
-    <div className="flex h-full flex-col bg-muted">
-      <div className="titlebar flex h-12 shrink-0 items-center">
-        <h1 className="text-sm font-semibold text-foreground">Knowledge graph</h1>
-        {graph?.nodes.length ? (
-          <p className="ml-3 text-xs tabular-nums text-muted-foreground">
-            {graph.nodes.length.toLocaleString()} documents, {graph.passages.total.toLocaleString()} passages
-          </p>
-        ) : null}
-        <div className="ml-auto flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => navigate("/library")}
-            className="titlebar-interactive flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <Rows3 className="h-3 w-3" />
-            <span>View as a list</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="titlebar-interactive flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <ArrowLeft className="h-3 w-3" />
-            <span>Back</span>
-          </button>
-        </div>
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <PageHeader
+        title="Knowledge graph"
+        meta={
+          graph?.nodes.length
+            ? `${graph.nodes.length.toLocaleString()} documents, ${graph.passages.total.toLocaleString()} passages`
+            : null
+        }
+      >
+        <HeaderButton icon={Rows3} label="View as a list" onClick={() => navigate("/library")} />
+      </PageHeader>
 
-      <div className="flex min-h-0 flex-1 gap-1.5 px-1.5 pb-1.5">
-        <section className="@container relative min-w-0 flex-1 overflow-hidden rounded-2xl bg-card ring-1 ring-border/70">
+      <div className="flex min-h-0 flex-1">
+        <section className="@container relative min-w-0 flex-1 overflow-hidden bg-card">
           {error ? (
             <p className="p-8 text-sm text-destructive">Could not load the graph: {error}</p>
           ) : !graph ? (
@@ -404,7 +389,7 @@ export function GraphView() {
         </section>
 
         {graph && node ? (
-          <aside className="flex w-80 shrink-0 flex-col overflow-y-auto rounded-2xl bg-card p-5 ring-1 ring-border/70">
+          <aside className="flex w-80 shrink-0 flex-col overflow-y-auto border-l border-border/70 bg-card p-5">
             <div className="flex items-start gap-3">
               <h2 className="min-w-0 flex-1 text-[15px] leading-snug font-semibold">{node.title}</h2>
               <button

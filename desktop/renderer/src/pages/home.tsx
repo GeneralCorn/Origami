@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { AppShell, PageHeader } from "@/components/layout/app-shell";
 import { useNavigate } from "@/lib/router";
 
 import { fetchChats, createChat } from "@/lib/api/chats";
@@ -28,8 +29,9 @@ export default function HomePage() {
   }, [navigate]);
 
   return (
-    <div className="h-screen w-screen flex items-center justify-center">
-      <p className="text-xs text-muted-foreground">Loading...</p>
-    </div>
+    <AppShell>
+      <PageHeader title="Workspace" />
+      <p className="p-8 text-sm text-muted-foreground">Opening your last chat…</p>
+    </AppShell>
   );
 }

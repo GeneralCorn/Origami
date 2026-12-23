@@ -58,7 +58,7 @@ export default function ChatInput({ onSend, isLoading }: ChatInputProps) {
         disabled={isLoading || !input.trim()}
         whileTap={{ scale: 0.98 }}
         onClick={handleSend}
-        className="inline-flex items-center justify-center h-9 w-9 rounded-md bg-foreground text-background disabled:opacity-40 transition-opacity shrink-0"
+        className="inline-flex items-center justify-center h-9 w-9 rounded-full bg-primary text-primary-foreground disabled:opacity-40 transition-opacity shrink-0"
       >
         <Send className="h-3.5 w-3.5" />
       </motion.button>

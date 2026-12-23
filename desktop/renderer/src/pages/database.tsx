@@ -1,9 +1,10 @@
 import DatabaseViewer from "@/components/database/database-viewer";
+import { AppShell } from "@/components/layout/app-shell";
 
 export default function DatabasePage() {
   return (
-    <div className="h-screen w-screen bg-background">
+    <AppShell>
       <DatabaseViewer />
-    </div>
+    </AppShell>
   );
 }

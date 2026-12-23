@@ -3,7 +3,6 @@ import { useDropzone } from "react-dropzone";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
-  ArrowLeft,
   FileText,
   Images,
   Loader2,
@@ -11,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 
-import { useNavigate } from "@/lib/router";
+import { HeaderButton, PageHeader } from "@/components/layout/app-shell";
 import { fetchCollections } from "@/lib/api/collections";
 import { fetchLibrary, type LibraryItem } from "@/lib/api/library";
 import {
@@ -56,7 +55,6 @@ function whenLabel(item: LibraryItem): string {
 }
 
 export function CaptureView() {
-  const navigate = useNavigate();
   const [collections, setCollections] = useState<Collection[]>([]);
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [status, setStatus] = useState<ScreenshotStatus | null>(null);
@@ -222,45 +220,27 @@ export function CaptureView() {
   const inboxCount = byCollection.get("inbox")?.length ?? 0;
 
   return (
-    <div {...getRootProps({ className: "h-full flex flex-col relative outline-none" })}>
+    <div {...getRootProps({ className: "relative flex min-h-0 flex-1 flex-col outline-none" })}>
       <input {...getInputProps()} />
 
-      {/* Header, also the window drag handle */}
-      <div className="titlebar flex items-center justify-between h-12 border-b border-thin border-border shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <Images className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-xs font-medium text-foreground">Screenshots</span>
-          {inFlight.length > 0 && (
-            <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-accent text-muted-foreground">
+      <PageHeader
+        title="Screenshots"
+        meta={
+          inFlight.length > 0 ? (
+            <span className="flex items-center gap-1.5 rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium">
               <Loader2 className="h-2.5 w-2.5 animate-spin" />
               {inFlight.length} processing
             </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={open}
-            className="titlebar-interactive flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-          >
-            <Plus className="h-3 w-3" />
-            <span>Add</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="titlebar-interactive flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-          >
-            <ArrowLeft className="h-3 w-3" />
-            <span>Back</span>
-          </button>
-        </div>
-      </div>
+          ) : null
+        }
+      >
+        <HeaderButton icon={Plus} label="Add" onClick={open} />
+      </PageHeader>
 
       <div className="flex flex-1 min-h-0">
         {/* Collections rail */}
         <aside className="w-56 shrink-0 overflow-y-auto border-r border-thin border-border p-4">
-          <h2 className="text-[11px] tracking-wide uppercase text-muted-foreground/70">Collections</h2>
+          <h2 className="text-[11px] font-semibold text-muted-foreground">Collections</h2>
           <ul className="mt-2 space-y-0.5">
             <li>
               <RailButton on={selected === null} onClick={() => setSelected(null)} label="All" count={items.length} />

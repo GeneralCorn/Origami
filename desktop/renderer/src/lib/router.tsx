@@ -49,6 +49,10 @@ export function useNavigate() {
   }, []);
 }
 
+export function usePath(): string {
+  return useContext(RouterContext).path;
+}
+
 export function useParams<T extends Record<string, string>>(): Partial<T> {
   return useContext(RouterContext).params as Partial<T>;
 }

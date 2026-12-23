@@ -1,9 +1,10 @@
 import { GraphView } from "@/components/graph/graph-view";
+import { AppShell } from "@/components/layout/app-shell";
 
 export default function GraphPage() {
   return (
-    <div className="h-screen w-screen bg-background">
+    <AppShell>
       <GraphView />
-    </div>
+    </AppShell>
   );
 }

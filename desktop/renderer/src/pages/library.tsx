@@ -1,9 +1,10 @@
 import { LibraryView } from "@/components/library/library-view";
+import { AppShell } from "@/components/layout/app-shell";
 
 export default function LibraryPage() {
   return (
-    <div className="h-screen w-screen bg-background">
+    <AppShell>
       <LibraryView />
-    </div>
+    </AppShell>
   );
 }

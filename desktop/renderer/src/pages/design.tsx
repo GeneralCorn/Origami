@@ -61,7 +61,7 @@ export default function DesignPage() {
 
       {/* The skin attribute is the only thing that changes. Everything below is
           the same component the real route renders. */}
-      <div data-skin={skin} className="min-h-0 flex-1">
+      <div data-skin={skin} className="flex min-h-0 flex-1 flex-col">
         <LibraryView />
       </div>
     </div>
