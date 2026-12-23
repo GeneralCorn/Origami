@@ -1,35 +1,28 @@
 import Image from "next/image";
-import { Reveal } from "@/components/site/reveal";
+import screenshotDark from "@/assets/screenshot-dark.png";
 import screenshotLight from "@/assets/screenshot-light.png";
+
+const SCREENSHOT_ALT =
+  "The Origami workspace: a Markdown editor, a rendered note and the research agent side by side";
+const imageClass = "h-auto w-full rounded-[1.25rem] border border-line sm:rounded-[1.6rem]";
 
 export function ScreenshotFrame() {
   return (
-    <section className="relative">
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-1/2 border-y border-line bg-paper-deep/70"
-      />
-      <div className="relative mx-auto max-w-[1120px] px-6 md:px-8">
-        <Reveal className="tip">
-          <figure>
-            <div
-              data-plate
-              className="rounded-xl border border-line-strong bg-surface p-1.5 sm:p-2"
-            >
-              <Image
-                src={screenshotLight}
-                alt="The Origami workspace: a Markdown editor, a rendered note, and the research agent side by side"
-                priority
-                className="h-auto w-full rounded-lg border border-line"
-              />
-            </div>
-            <figcaption className="mt-4 flex items-baseline justify-between gap-4 pb-10 font-mono text-[11px] tracking-[0.14em] text-subtle uppercase sm:pb-14">
-              <span>The workspace today</span>
-              <span className="hidden sm:block">notes &middot; reader &middot; agent</span>
-            </figcaption>
-          </figure>
-        </Reveal>
-      </div>
+    <section className="mx-auto max-w-[1200px] px-5 sm:px-8">
+      <figure>
+        <div className="rounded-[1.75rem] border border-line bg-surface p-2 shadow-frame sm:rounded-[2.25rem] sm:p-3">
+          <Image src={screenshotLight} alt={SCREENSHOT_ALT} className={`${imageClass} dark:hidden`} />
+          <Image
+            src={screenshotDark}
+            alt={SCREENSHOT_ALT}
+            className={`${imageClass} hidden dark:block`}
+          />
+        </div>
+        <figcaption className="mt-5 px-2 text-[0.95rem] text-subtle">
+          The workspace: a note in the editor, the same note rendered, and the research agent beside
+          them.
+        </figcaption>
+      </figure>
     </section>
   );
 }

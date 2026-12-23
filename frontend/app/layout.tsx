@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
-import { Fragment_Mono, Instrument_Sans, Newsreader } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
-import { ScrollChrome } from "@/components/site/scroll-chrome";
 import "./globals.css";
 
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
-  style: ["normal", "italic"],
-  axes: ["opsz"],
+  axes: ["opsz", "wdth"],
   display: "swap",
 });
 
@@ -19,21 +17,18 @@ const instrumentSans = Instrument_Sans({
   display: "swap",
 });
 
-const fragmentMono = Fragment_Mono({
-  variable: "--font-fragment-mono",
-  subsets: ["latin"],
-  weight: "400",
-  display: "swap",
-});
+// Runs before first paint so the stored or system theme is on <html> before
+// any pixel is drawn. The crane re-reads its colours when data-theme changes.
+const THEME_SCRIPT = `(function(){var t="light";try{var s=localStorage.getItem("origami-theme");t=s==="light"||s==="dark"?s:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}document.documentElement.setAttribute("data-theme",t)})()`;
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://generalcorn.github.io"),
   title: {
-    default: "Origami, a local-first AI knowledge base",
-    template: "%s · Origami",
+    default: "Origami, a local-first research workspace for macOS",
+    template: "%s | Origami",
   },
   description:
-    "Open source knowledge base that ingests PDFs, notes, and screenshots, indexes them on your machine, and answers hard questions with a research agent.",
+    "Papers, screenshots and notes go into one library on your Mac, and a research agent answers from it. Storage and search are local. Open source under the MIT license.",
 };
 
 export default function RootLayout({
@@ -44,13 +39,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${newsreader.variable} ${instrumentSans.variable} ${fragmentMono.variable}`}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+      className={`${bricolage.variable} ${instrumentSans.variable}`}
     >
-      <body className="grain">
-        {/* 64px is exactly the header's own height, so the threshold is the
-            moment the first pixel of content passes under the bar. */}
-        <div data-top-sentinel aria-hidden="true" className="absolute top-16 h-px w-px" />
-        <ScrollChrome />
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body>
         <SiteHeader />
         {children}
         <SiteFooter />

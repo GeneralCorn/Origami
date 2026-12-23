@@ -22,6 +22,6 @@ bun run build
 ## Constraints
 
 - Static export only. No route handlers, no server actions, no rewrites.
-- Light mode only.
+- Light and dark themes. The theme follows the system until the visitor uses the header toggle, and is stored on `<html data-theme>` so nothing flashes on load.
 - Motion respects `prefers-reduced-motion`.
 - Fonts are self-hosted at build time through `next/font`. No runtime requests to third parties.

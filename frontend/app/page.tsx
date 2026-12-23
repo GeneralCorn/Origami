@@ -1,8 +1,8 @@
 import { Hero } from "@/components/site/hero";
 import { ScreenshotFrame } from "@/components/site/screenshot-frame";
-import { Capabilities } from "@/components/site/capabilities";
-import { Roadmap } from "@/components/site/roadmap";
+import { HowItWorks } from "@/components/site/how-it-works";
 import { Privacy } from "@/components/site/privacy";
+import { Roadmap } from "@/components/site/roadmap";
 import { Install } from "@/components/site/install";
 
 export default function Home() {
@@ -10,9 +10,9 @@ export default function Home() {
     <main>
       <Hero />
       <ScreenshotFrame />
-      <Capabilities />
-      <Roadmap />
+      <HowItWorks />
       <Privacy />
+      <Roadmap />
       <Install />
     </main>
   );
