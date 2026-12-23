@@ -1,9 +1,10 @@
-"""One-time repairs that bring an existing Chroma store onto schema v2.
+"""Repairs that bring an existing Chroma store onto the current schema and model.
 
-Two ordered steps, both idempotent. Step A repairs the embedding-function
+Three ordered steps, all idempotent. Step A repairs the embedding-function
 conflict that otherwise stops the current code opening a pre-fastembed
 store at all. Step B backfills the schema v2 metadata onto the records
-that predate it, without recomputing a single vector.
+that predate it, without recomputing a single vector. Step C re-embeds
+the segments another embedding model produced.
 
 Nothing here imports services.chroma at module level: step A rewrites the
 collection configuration in sqlite, and chromadb caches that configuration
@@ -18,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from config import CHROMA_DIR
-from services.embeddings import current_embedding_model_id
+from services.embeddings import current_embedding_model_id, get_embedding_function
 from services.schema import SCHEMA_VERSION, read_schema_fields
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,10 @@ SQLITE_PATH = CHROMA_DIR / "chroma.sqlite3"
 # configuration is rewritten. Durable on purpose: if the backfill is
 # interrupted, a later run can no longer recover this from the store.
 STATE_PATH = CHROMA_DIR / "origami_migration.json"
+
+# Small enough that an interrupted run loses little work, large enough
+# that the ONNX session is not fed one segment at a time.
+REEMBED_BATCH = 64
 
 _backed_up = False
 
@@ -254,11 +259,68 @@ def backfill_schema_v2() -> int:
     return done
 
 
+def _convert(source, target, ids: list[str], model_id: str) -> None:
+    """Write the given segments into target with vectors from the current model."""
+    function = get_embedding_function()
+    for start in range(0, len(ids), REEMBED_BATCH):
+        page = source.get(ids=ids[start:start + REEMBED_BATCH], include=["documents", "metadatas"])
+        target.upsert(
+            ids=page["ids"],
+            embeddings=function(page["documents"]),
+            documents=page["documents"],
+            metadatas=[{**meta, "embedding_model": model_id} for meta in page["metadatas"]],
+        )
+
+
+def reembed_stale() -> int:
+    """Step C: bring every segment onto the configured embedding model.
+
+    This is the job embedding_model exists to drive. It embeds the string
+    the store already holds as each record's document, so no source file
+    is read again and no contextualisation call is repeated.
+
+    Two cases. A segment in the active collection that another model of
+    the same width embedded is re-embedded in place. A segment that
+    exists only in a collection of another width is copied into the
+    active one with a fresh vector. That collection is dropped once the
+    active one holds every record of it, so an Item deleted later cannot
+    come back from the old copy.
+
+    Each page is one write that carries the vector and the model stamp
+    together, so an interrupted run resumes where it stopped. Until it
+    finishes, search covers only the segments already converted.
+
+    Returns the number of segments embedded.
+    """
+    from services.chroma import drop_collection, get_collection, other_width_collections
+
+    active = get_collection()
+    model_id = current_embedding_model_id()
+
+    stale = active.get(where={"embedding_model": {"$ne": model_id}}, include=[])["ids"]
+    _convert(active, active, stale, model_id)
+    done = len(stale)
+
+    for source in other_width_collections():
+        source_ids = source.get(include=[])["ids"]
+        held = set(active.get(include=[])["ids"])
+        missing = [record_id for record_id in source_ids if record_id not in held]
+        _convert(source, active, missing, model_id)
+        done += len(missing)
+        if set(source_ids) <= set(active.get(include=[])["ids"]):
+            drop_collection(source.name)
+
+    if done:
+        logger.info(f"Re-embedded {done} segments with {model_id}")
+    return done
+
+
 def run_migrations() -> dict:
-    """Both steps in order. Safe to call on an empty or already-migrated store."""
+    """Every step in order. Safe to call on an empty or already-migrated store."""
     repaired = repair_embedding_function()
     return {
         "repaired_embedding_function": repaired,
         "legacy_embedding_model": legacy_embedding_model_id(),
         "backfilled": backfill_schema_v2(),
+        "reembedded": reembed_stale(),
     }
