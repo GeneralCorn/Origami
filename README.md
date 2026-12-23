@@ -23,6 +23,7 @@ Dark Theme:
 - **Vector search** over ChromaDB, ranking contextualized chunks by cosine similarity.
 - **A LangGraph research agent** that plans, retrieves, reviews its own findings, and loops until it has enough to answer.
 - **Screenshot filing.** Drop iPhone screenshots and each one is read on-device (the macOS Vision framework, or RapidOCR), classified into a collection you define (shows to watch, tech to try, markets to watch, papers to read, ...) without a model call, indexed, and written into that collection's note with the image and the text. A local vision model adds a caption afterwards if Ollama is running.
+- **A 3D map of the library.** One node per item, linked to its nearest neighbours by embedding and grouped into labelled clusters. The layout is computed on the backend from vectors the store already holds, so opening it calls no model.
 - **Markdown notes**, editable alongside the chat and usable as agent context.
 - **Streaming chat** over the Vercel AI SDK protocol, including visible reasoning.
 - **Your corpus stays on disk.** `bge-small-en-v1.5` does the embeddings locally and Chroma stores them on your machine. Nothing is uploaded and there is no account.
@@ -81,7 +82,7 @@ That ordering is the single most important decision in the roadmap, because retr
 ## Prerequisites
 
 - macOS on Apple silicon. The shell is Electron, so Windows and Linux are reachable in principle, but neither has been built or tested and packaging produces an arm64 macOS app only.
-- [Node](https://nodejs.org/) 20.19+
+- [Node](https://nodejs.org/) 22.12+, which is what the Electron version in `desktop/` requires
 - [Python](https://www.python.org/) 3.13+ and [uv](https://docs.astral.sh/uv/)
 - An Anthropic API key
 - [Ollama](https://ollama.com/), only for screenshot vision
@@ -166,7 +167,10 @@ All config is driven by `.env.local` files (git-ignored). Each directory ships a
 | `ORIGAMI_VLM_ENRICH` | `1` | Run the caption pass after OCR has filed the screenshot |
 | `ORIGAMI_CLASSIFY_MIN_CONFIDENCE` | `0.35` | Below this the classifier files into the inbox rather than guessing |
 | `ORIGAMI_SCREENSHOT_AUTO_PROCESS` | `1` | Start processing the moment a screenshot is uploaded |
-| `EMBEDDING_MODEL` | `bge-small-en-v1.5` | Embedding model, recorded per segment so a change means an incremental re-embed rather than a full re-ingest |
+| `EMBEDDING_MODEL` | `bge-small-en-v1.5` | `bge-small-en-v1.5`, `all-MiniLM-L6-v2` or `denseon`. Recorded per segment, so a change re-embeds the store from its stored text at the next start |
+| `ORIGAMI_SEARCH_RERANK` | unset | `1` adds a keyword lane to search and lets a local cross-encoder pick the passages. See [RETRIEVAL_BENCHMARK.md](./docs/RETRIEVAL_BENCHMARK.md) |
+| `ORIGAMI_RERANK_MODEL` | `cross-encoder/ettin-reranker-17m-v1` | The cross-encoder. A 68 MB download on the first reranked search |
+| `ORIGAMI_RERANK_DEPTH` | `15` | How many fused candidates the cross-encoder reads per search. `50` gains about one question in 144 and takes twice as long |
 | `CHROMA_DIR` | `chroma_data` | Path to ChromaDB storage |
 | `CHROMA_COLLECTION` | `documents` | ChromaDB collection name |
 | `FRONTEND_URL` | `http://localhost:3000` | Allowed CORS origin. Electron passes the renderer's real origin instead |
@@ -190,7 +194,7 @@ OLLAMA_MODEL=qwen2.5:7b
 # restart the backend
 ```
 
-Changing `EMBEDDING_MODEL` requires re-ingesting every document, because existing vectors live in a different embedding space. Phase 3 fixes this by recording the embedding model per segment, which turns a full re-ingest into an incremental re-embed.
+Changing `EMBEDDING_MODEL` does not need a re-ingest. Every segment records the model that embedded it, and at the next start the backend re-embeds the segments another model produced from their stored text. A model with a different vector width gets a collection of its own, and the old one is dropped once every segment has been carried over. `denseon` scores higher on the benchmark in [RETRIEVAL_BENCHMARK.md](./docs/RETRIEVAL_BENCHMARK.md), and it costs a 600 MB download, twice the vector storage and several times the indexing time.
 
 ### Adding a new env variable
 
@@ -206,14 +210,17 @@ Origami/
 ├── backend/              # FastAPI + Python 3.13, run as a sidecar
 │   ├── main.py           # App entry, auth gate, routers
 │   ├── config.py         # Centralized env var config, ORIGAMI_DATA_DIR
-│   ├── routes/           # chat, chats, collections, documents, library, notes, snippets, screenshots, usage
+│   ├── routes/           # chat, chats, collections, documents, graph, library, notes, snippets, screenshots, usage
 │   ├── services/
 │   │   ├── agent.py      # LangGraph research agent
 │   │   ├── llm.py        # The one place a model is called: routing, budget, ledger
 │   │   ├── schema.py     # Item, Segment, Provenance
 │   │   ├── ingest.py     # Contextual Retrieval pipeline for PDFs
 │   │   ├── indexing.py   # Shared write path for non-PDF sources
-│   │   ├── rag.py        # Dense vector search
+│   │   ├── rag.py        # Dense vector search and its ranking adjustments
+│   │   ├── keyword_index.py      # BM25 keyword lane, used when reranking is on
+│   │   ├── reranker.py   # Local cross-encoder, used when reranking is on
+│   │   ├── knowledge_graph.py    # The library as a graph: neighbours, clusters, 3D layout
 │   │   ├── chroma.py     # Vector store access
 │   │   ├── migrate.py    # Schema migrations and backfill
 │   │   ├── ocr.py        # On-device text recognition: Apple Vision, RapidOCR
@@ -222,7 +229,7 @@ Origami/
 │   │   ├── classify_screenshot.py # Keywords + embedding + VLM vote, no model call
 │   │   ├── screenshot_pipeline.py # OCR, classify, file, then caption
 │   │   ├── vision.py     # Screenshot caption and collection vote, local via Ollama
-│   │   └── embeddings.py # bge-small-en-v1.5 via fastembed
+│   │   └── embeddings.py # The embedding model registry, via fastembed
 │   ├── prompts/          # Prompt templates
 │   ├── tests/            # pytest suite
 │   └── pyproject.toml
