@@ -123,7 +123,7 @@ uv sync --extra ocr-fallback   # RapidOCR on ONNX Runtime, weights included
 Captions are optional and come from a local vision model:
 
 ```bash
-ollama pull qwen2.5-vl:7b
+ollama pull qwen2.5vl:7b
 ```
 
 Without Ollama a screenshot is still read, classified and filed; it just has no caption. Vision is the one model call that runs locally. Everything else in the agent goes to the Anthropic API using the key from step 1.
@@ -159,7 +159,7 @@ All config is driven by `.env.local` files (git-ignored). Each directory ships a
 | `ORIGAMI_AUTH_TOKEN` | unset | When set, every request must carry it. Electron generates one per launch |
 | `ORIGAMI_PORT` | `8000` | `0` asks the OS for a free port, which is what the desktop app does |
 | `OLLAMA_URL` | `http://localhost:11434` | Ollama endpoint, used only by screenshot vision |
-| `OLLAMA_VLM_MODEL` | `qwen2.5-vl:7b` | The vision model, the one call that runs locally |
+| `OLLAMA_VLM_MODEL` | `qwen2.5vl:7b` | The vision model, the one call that runs locally |
 | `OLLAMA_KEEP_ALIVE` | `10m` | How long Ollama keeps the vision model resident between screenshots |
 | `ORIGAMI_OCR_ENGINE` | `auto` | `auto`, `apple_vision`, `rapidocr`, or `off` to let the VLM read the text |
 | `ORIGAMI_OCR_MIN_LINE_CHARS` | `3` | OCR lines shorter than this are kept in the record but never embedded |

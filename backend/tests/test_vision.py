@@ -121,7 +121,7 @@ async def test_analyze_sends_a_downscaled_image_and_the_schema():
     def handler(request: httpx.Request) -> httpx.Response:
         seen["json"] = json.loads(request.content)
         return httpx.Response(200, json={
-            "model": "qwen2.5-vl:7b",
+            "model": "qwen2.5vl:7b",
             "message": {"role": "assistant", "content": json.dumps({
                 "title": "Severance episode page",
                 "description": "Netflix's page for an episode of Severance.",
@@ -180,7 +180,7 @@ async def test_health_is_cached_between_polls():
     def handler(request: httpx.Request) -> httpx.Response:
         nonlocal calls
         calls += 1
-        return httpx.Response(200, json={"models": [{"name": "qwen2.5-vl:7b"}]})
+        return httpx.Response(200, json={"models": [{"name": "qwen2.5vl:7b"}]})
 
     vision._transport = httpx.MockTransport(handler)
 

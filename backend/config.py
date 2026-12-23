@@ -61,7 +61,7 @@ SONNET_MODEL: str = os.getenv("SONNET_MODEL", "claude-sonnet-4-6")
 # ── Ollama (for VLMs) ───────────────────────────────────────────
 OLLAMA_URL: str = os.getenv("OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "deepseek-r1:8b")
-OLLAMA_VLM_MODEL: str = os.getenv("OLLAMA_VLM_MODEL", "qwen2.5-vl:7b")
+OLLAMA_VLM_MODEL: str = os.getenv("OLLAMA_VLM_MODEL", "qwen2.5vl:7b")
 OLLAMA_TIMEOUT: float = float(os.getenv("OLLAMA_TIMEOUT", "120"))
 # How long Ollama keeps the VLM resident after a call. A batch of
 # screenshots arrives seconds apart, and reloading a 7B model between them
