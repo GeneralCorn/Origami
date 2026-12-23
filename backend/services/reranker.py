@@ -27,6 +27,14 @@ MAX_TOKENS = 512
 BATCH_SIZE = 8
 HEAD_MODULES = ("2_Dense", "3_LayerNorm", "4_Dense")
 LAYER_NORM_EPSILON = 1e-5
+# Where the logistic curve that turns a logit into a score is centred, and
+# how wide it is. This model's logits run from about 3 to 12 on passages a
+# first stage has already picked, so the plain curve would map every one
+# of them above 0.99. These were read off the benchmark's logits: the best
+# passage for an answerable question scores near 0.8, and the best passage
+# for a question the library cannot answer near 0.4.
+LOGIT_CENTRE = 8.0
+LOGIT_SCALE = 2.0
 
 _erf = np.vectorize(math.erf)
 
@@ -112,10 +120,12 @@ def _logits(query: str, passages: list[str]) -> np.ndarray:
 def relevance(query: str, passages: list[str]) -> list[float]:
     """How well each passage answers the query, from 0 to 1, in passage order.
 
-    The logistic curve maps the model's unbounded logit to the range
-    cosine scores already use. It is written with tanh, which saturates
-    where the exponential form overflows.
+    A logistic curve maps the model's unbounded logit to the range
+    cosine scores already use, so the adjustments in services/rag.py
+    weigh the same against either. It is written with tanh, which
+    saturates where the exponential form overflows.
     """
     if not passages:
         return []
-    return (0.5 * (1.0 + np.tanh(_logits(query, passages) / 2.0))).tolist()
+    centred = (_logits(query, passages).astype(np.float64) - LOGIT_CENTRE) / LOGIT_SCALE
+    return (0.5 * (1.0 + np.tanh(centred / 2.0))).tolist()

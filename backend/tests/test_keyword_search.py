@@ -125,9 +125,23 @@ def test_a_query_with_no_words_finds_nothing():
 def test_a_logit_becomes_a_score_between_zero_and_one(monkeypatch):
     """A cross-encoder's logit is unbounded, and the exponential form of
     the logistic curve overflows on a large one."""
-    monkeypatch.setattr(reranker, "_logits", lambda query, passages: np.array([-1000.0, 0.0, 1000.0], dtype=np.float32))
+    logits = np.array([-1000.0, reranker.LOGIT_CENTRE, 1000.0], dtype=np.float32)
+    monkeypatch.setattr(reranker, "_logits", lambda query, passages: logits)
 
     assert reranker.relevance("q", ["x", "y", "z"]) == [0.0, 0.5, 1.0]
+
+
+def test_scores_of_plausible_passages_stay_apart(monkeypatch):
+    """The model's logits sit well above zero for anything a first stage
+    picked. An uncentred curve maps them all to 0.99, and a 15 percent
+    length penalty then outweighs every difference the model found."""
+    monkeypatch.setattr(reranker, "_logits", lambda query, passages: np.array([11.0, 9.0, 6.0], dtype=np.float32))
+
+    best, good, weak = reranker.relevance("q", ["x", "y", "z"])
+
+    assert best > good > weak
+    assert best - weak > 0.4
+    assert good * 0.85 > weak
 
 
 def test_the_scoring_head_matches_its_layers_written_out(tmp_path):
