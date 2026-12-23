@@ -311,6 +311,52 @@ html.palenight {
   background: var(--background) !important;
 }
 
+/* Adjustable split: source and preview widths follow --md-split, set by the
+   drag handle in markdown-editor.tsx. Only MDEditor's side-by-side mode
+   splits; its edit-only and preview-only modes keep their own widths. */
+.md-split .w-md-editor-show-live .w-md-editor-input {
+  width: var(--md-split, 50%);
+}
+.md-split .w-md-editor-show-live .w-md-editor-preview {
+  width: calc(100% - var(--md-split, 50%));
+}
+.md-split-handle {
+  display: none;
+  position: absolute;
+  bottom: 0;
+  left: var(--md-split, 50%);
+  width: 9px;
+  margin-left: -4px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+}
+.md-split-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 1px;
+  background: transparent;
+  transition: background-color 150ms;
+}
+.md-split-handle:hover::after,
+.md-split--dragging .md-split-handle::after {
+  background: var(--ring);
+}
+.md-split:has(.w-md-editor-show-live) .md-split-handle {
+  display: block;
+}
+/* While dragging, keep the textarea and preview from taking the pointer or selecting text. */
+.md-split--dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+.md-split--dragging .w-md-editor {
+  pointer-events: none;
+}
+
 /* The preview shares the window with the source and the chat, so its
    headings step down from the library's document-page scale. */
 .w-md-editor .wmde-markdown {

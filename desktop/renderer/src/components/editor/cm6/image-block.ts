@@ -1,5 +1,6 @@
 import { syntaxTree } from "@codemirror/language";
 import {
+  Facet,
   RangeSetBuilder,
   StateEffect,
   StateField,
@@ -58,6 +59,15 @@ export const setStability = StateEffect.define<StabilityConfig>();
 
 /** Content width, bridged in from a ViewPlugin because a StateField cannot see geometry. */
 const setContentWidth = StateEffect.define<number>();
+
+/**
+ * Maps the `src` written in the document to the URL the <img> loads. Notes
+ * embed screenshots by the relative path the backend writes, which only the
+ * app can turn into a served, token-bearing URL. The document is untouched.
+ */
+const resolveSrcFacet = Facet.define<(src: string) => string, (src: string) => string>({
+  combine: (values) => values[0] ?? ((src) => src),
+});
 
 // -- Widget lifecycle instrumentation --------------------------------------
 
@@ -278,6 +288,7 @@ interface BlockImage {
 
 function findBlockImages(state: EditorState): BlockImage[] {
   const found: BlockImage[] = [];
+  const resolve = state.facet(resolveSrcFacet);
   syntaxTree(state).iterate({
     enter(node) {
       if (node.name !== "Image") return;
@@ -290,7 +301,7 @@ function findBlockImages(state: EditorState): BlockImage[] {
       const src = state.doc.sliceString(url.from, url.to);
       // `](` sits immediately before the URL, and `![` opens the node.
       const alt = state.doc.sliceString(node.from + 2, Math.max(node.from + 2, url.from - 2));
-      found.push({ from: line.from, to: line.to, spec: { src, alt } });
+      found.push({ from: line.from, to: line.to, spec: { src: resolve(src), alt } });
     },
   });
   return found;
@@ -439,8 +450,9 @@ const imageBlockTheme = EditorView.theme({
   },
 });
 
-export function imageBlocks(): Extension {
+export function imageBlocks(options: { resolveSrc?: (src: string) => string } = {}): Extension {
   return [
+    options.resolveSrc ? resolveSrcFacet.of(options.resolveSrc) : [],
     imageBlockField,
     contentWidthBridge,
     revealOnClick,

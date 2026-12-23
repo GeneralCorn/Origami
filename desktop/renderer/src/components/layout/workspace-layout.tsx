@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { ArrowLeft, MessageSquare } from "lucide-react";
+import { ArrowLeft, Columns2, MessageSquare } from "lucide-react";
 import { AppShell, HeaderButton, PageHeader } from "@/components/layout/app-shell";
 import {
   ResizableHandle,
@@ -7,7 +7,7 @@ import {
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
 import { type PanelImperativeHandle } from "react-resizable-panels";
-import MarkdownEditor from "@/components/editor/markdown-editor";
+import MarkdownEditor, { useEditorMode } from "@/components/editor/markdown-editor";
 import ChatPanel from "@/components/chat/chat-panel";
 import DocumentDrawer from "@/components/sidebar/document-drawer";
 import PdfReader from "@/components/reader/pdf-reader";
@@ -26,6 +26,7 @@ interface WorkspaceLayoutProps {
 
 export default function WorkspaceLayout({ chatId }: WorkspaceLayoutProps) {
   const [editorContent, setEditorContent] = useState("");
+  const [editorMode, setEditorMode] = useEditorMode();
   const [viewMode, setViewMode] = useState<"research" | "reader">("research");
   const [readerPdfName, setReaderPdfName] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(true);
@@ -331,7 +332,15 @@ export default function WorkspaceLayout({ chatId }: WorkspaceLayoutProps) {
         {isReading ? (
           <HeaderButton icon={ArrowLeft} label="Back to notes" onClick={() => setViewMode("research")} />
         ) : (
-          <HeaderButton icon={MessageSquare} label="Chat" onClick={toggleChat} isPressed={chatOpen} />
+          <>
+            <HeaderButton
+              icon={Columns2}
+              label="Source + preview"
+              onClick={() => setEditorMode(editorMode === "split" ? "live" : "split")}
+              isPressed={editorMode === "split"}
+            />
+            <HeaderButton icon={MessageSquare} label="Chat" onClick={toggleChat} isPressed={chatOpen} />
+          </>
         )}
       </PageHeader>
 
@@ -344,7 +353,7 @@ export default function WorkspaceLayout({ chatId }: WorkspaceLayoutProps) {
 
         <ResizablePanelGroup orientation="horizontal" className="h-full">
           <ResizablePanel defaultSize="58%" minSize="30%">
-            <MarkdownEditor value={editorContent} onChange={handleEditorChange} />
+            <MarkdownEditor value={editorContent} onChange={handleEditorChange} mode={editorMode} />
           </ResizablePanel>
 
           <ResizableHandle className="w-px bg-border/70 transition-colors duration-150 hover:bg-ring" />
