@@ -12,6 +12,7 @@ import {
   type ChatInstance,
 } from "@/lib/api/chats";
 import { API_URL, authHeaders } from "@/lib/api/config";
+import { LAST_CHAT_STORAGE_KEY } from "@/components/layout/app-shell";
 
 // Stable refs — created once outside the component so that
 // the React compiler never sees a ref access during render.
@@ -163,6 +164,12 @@ export default function ChatPanel({
     prevMsgCount.current = messages.length;
   }, [messages]);
 
+  useEffect(() => {
+    if (activeChatId) {
+      localStorage.setItem(LAST_CHAT_STORAGE_KEY, activeChatId);
+    }
+  }, [activeChatId]);
+
   const handleSend = async (text: string) => {
     await sendMessage({ text });
   };
@@ -206,7 +213,7 @@ export default function ChatPanel({
     <div className="h-full flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between h-10 px-4 border-b border-thin border-border shrink-0">
-        <span className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
+        <span className="text-xs font-semibold text-muted-foreground">
           Chat
         </span>
         <div className="flex items-center gap-1">

@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useNavigate } from "@/lib/router";
+import { PageHeader } from "@/components/layout/app-shell";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  ArrowLeft,
   Calendar,
   Upload,
   Loader2,
@@ -80,7 +79,6 @@ function parseDigestMarkdown(content: string): DigestSection[] {
 const REVIEW_HEADINGS = new Set(["Inbox", "Needs Review"]);
 
 export default function DigestViewer() {
-  const navigate = useNavigate();
   const [digests, setDigests] = useState<DigestSummary[]>([]);
   const [selectedWeek, setSelectedWeek] = useState<string | null>(null);
   const [sections, setSections] = useState<DigestSection[]>([]);
@@ -191,28 +189,17 @@ export default function DigestViewer() {
   const regularSections = sections.filter((s) => !REVIEW_HEADINGS.has(s.category));
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Header */}
-      <div className="titlebar flex items-center justify-between h-12 border-b border-thin border-border shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-xs font-medium text-foreground">
-            Weekly Digest
-          </span>
-          {pending.length > 0 && (
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 palenight:bg-amber-950 palenight:text-amber-300">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <PageHeader
+        title="Weekly digest"
+        meta={
+          pending.length > 0 ? (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950 dark:text-amber-300 palenight:bg-amber-950 palenight:text-amber-300">
               {pending.length} pending
             </span>
-          )}
-        </div>
-        <button
-          onClick={() => navigate(-1)}
-          className="titlebar-interactive flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-        >
-          <ArrowLeft className="h-3 w-3" />
-          <span>Back</span>
-        </button>
-      </div>
+          ) : null
+        }
+      />
 
       {/* Toolbar */}
       <div className="flex items-center gap-2 px-4 py-2 border-b border-thin border-border/50 shrink-0">

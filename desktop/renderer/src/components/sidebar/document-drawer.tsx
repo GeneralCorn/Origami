@@ -1,6 +1,4 @@
 import { useState, useCallback } from "react";
-import { motion } from "motion/react";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import UploadDropzone from "./upload-dropzone";
 import ChromaDocumentList from "./chroma-document-list";
 import NoteList from "./note-list";
@@ -16,6 +14,8 @@ interface DocumentDrawerProps {
   onRefreshNotes: () => void;
   onOpenReader?: (name: string) => void;
 }
+
+const SECTION_LABEL = "px-4 pb-1 text-[11px] font-semibold text-muted-foreground";
 
 export interface PendingIngestion {
   fileId: string;
@@ -43,76 +43,35 @@ export default function DocumentDrawer({
   }, []);
 
   return (
-    <motion.div
-      initial={{ x: -300, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      exit={{ x: -300, opacity: 0 }}
-      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      className="absolute left-0 top-0 bottom-0 z-40 w-72 flex flex-col overflow-hidden backdrop-blur-md bg-background/80 border-r border-thin border-border"
-    >
-      {/* Header */}
-      <div className="flex items-center px-4 py-2 border-b border-thin border-border">
-        <span className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
-          Workspace
-        </span>
-      </div>
+    <div className="flex flex-col gap-4 pb-3">
+      <section>
+        <h2 className={SECTION_LABEL}>Notes</h2>
+        <NoteList
+          notes={notes}
+          activeNoteId={activeNoteId}
+          onSelect={onSelectNote}
+          onCreate={onCreateNote}
+          onDelete={onDeleteNote}
+          onRefresh={onRefreshNotes}
+        />
+      </section>
 
-      <ScrollArea className="flex-1">
-        {/* Notes */}
-        <div className="border-b border-thin border-border">
-          <div className="flex items-center px-4 py-1.5">
-            <span className="text-[10px] font-medium text-muted-foreground/70 tracking-wide uppercase">
-              Notes
-            </span>
-          </div>
-          <NoteList
-            notes={notes}
-            activeNoteId={activeNoteId}
-            onSelect={onSelectNote}
-            onCreate={onCreateNote}
-            onDelete={onDeleteNote}
-            onRefresh={onRefreshNotes}
-          />
+      <section>
+        <h2 className={SECTION_LABEL}>Add to the library</h2>
+        <div className="flex flex-col gap-2 px-2">
+          <SnippetCapture onIngestionStarted={handleIngestionStarted} />
+          <UploadDropzone onIngestionStarted={handleIngestionStarted} />
         </div>
+      </section>
 
-        {/* Snippet */}
-        <div className="border-b border-thin border-border">
-          <div className="flex items-center px-4 py-1.5">
-            <span className="text-[10px] font-medium text-muted-foreground/70 tracking-wide uppercase">
-              Snippet
-            </span>
-          </div>
-          <div className="px-3 pb-3">
-            <SnippetCapture onIngestionStarted={handleIngestionStarted} />
-          </div>
-        </div>
-
-        {/* Upload */}
-        <div className="border-b border-thin border-border">
-          <div className="flex items-center px-4 py-1.5">
-            <span className="text-[10px] font-medium text-muted-foreground/70 tracking-wide uppercase">
-              Upload PDF
-            </span>
-          </div>
-          <div className="px-3 pb-3">
-            <UploadDropzone onIngestionStarted={handleIngestionStarted} />
-          </div>
-        </div>
-
-        {/* ChromaDB ingested documents */}
-        <div>
-          <div className="flex items-center px-4 py-1.5">
-            <span className="text-[10px] font-medium text-muted-foreground/70 tracking-wide uppercase">
-              Knowledge Base
-            </span>
-          </div>
-          <ChromaDocumentList
-            pendingIngestions={pendingIngestions}
-            onIngestionComplete={handleIngestionComplete}
-            onOpenReader={onOpenReader}
-          />
-        </div>
-      </ScrollArea>
-    </motion.div>
+      <section>
+        <h2 className={SECTION_LABEL}>Documents</h2>
+        <ChromaDocumentList
+          pendingIngestions={pendingIngestions}
+          onIngestionComplete={handleIngestionComplete}
+          onOpenReader={onOpenReader}
+        />
+      </section>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "@/lib/router";
+import { PageHeader, HeaderButton } from "@/components/layout/app-shell";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Database,
@@ -19,7 +19,6 @@ import { useTagColors } from "@/lib/tag-colors";
 import type { ChromaDocument, ChromaChunk } from "@/types";
 
 export default function DatabaseViewer() {
-  const navigate = useNavigate();
   const [documents, setDocuments] = useState<ChromaDocument[]>([]);
   const [chunks, setChunks] = useState<ChromaChunk[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,40 +82,19 @@ export default function DatabaseViewer() {
     : chunks;
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Header */}
-      <div className="titlebar flex items-center justify-between h-12 border-b border-thin border-border shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          {selectedDoc ? (
-            <button
-              onClick={handleBackToDocs}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <ArrowLeft className="h-3 w-3" />
-              <span>All Documents</span>
-            </button>
-          ) : (
-            <Database className="h-3.5 w-3.5 text-muted-foreground" />
-          )}
-          <span className="text-xs font-medium text-foreground truncate">
-            {selectedDoc
-              ? selectedDoc.title || selectedDoc.filename
-              : "Knowledge Base"}
-          </span>
-          <span className="text-[10px] font-mono text-muted-foreground ml-1">
-            {selectedDoc
-              ? `${chunks.length} chunks`
-              : `${documents.length} docs · ${totalChunks} chunks`}
-          </span>
-        </div>
-        <button
-          onClick={() => navigate(-1)}
-          className="titlebar-interactive flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-        >
-          <ArrowLeft className="h-3 w-3" />
-          <span>Back</span>
-        </button>
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <PageHeader
+        title={selectedDoc ? selectedDoc.title || selectedDoc.filename : "Knowledge base"}
+        meta={
+          selectedDoc
+            ? `${chunks.length} chunks`
+            : `${documents.length} documents, ${totalChunks} chunks`
+        }
+      >
+        {selectedDoc ? (
+          <HeaderButton icon={ArrowLeft} label="All documents" onClick={handleBackToDocs} />
+        ) : null}
+      </PageHeader>
 
       {/* Search */}
       <div className="flex items-center px-4 py-2 border-b border-thin border-border/50 shrink-0">
@@ -197,7 +175,7 @@ function DocumentTable({
 
   return (
     <table className="w-full text-xs">
-      <thead className="sticky top-0 bg-muted/95 backdrop-blur-sm z-10">
+      <thead className="sticky top-0 bg-muted z-10">
         <tr className="border-b border-border">
           <th className="text-left px-4 py-2 font-medium text-muted-foreground">
             Title
@@ -343,7 +321,7 @@ function ChunkTable({
 
   return (
     <table className="w-full text-xs">
-      <thead className="sticky top-0 bg-muted/95 backdrop-blur-sm z-10">
+      <thead className="sticky top-0 bg-muted z-10">
         <tr className="border-b border-border">
           <th className="text-left px-4 py-2 font-medium text-muted-foreground w-16">
             #

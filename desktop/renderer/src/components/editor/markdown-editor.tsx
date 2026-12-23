@@ -9,16 +9,9 @@ import "katex/dist/katex.min.css";
 interface MarkdownEditorProps {
   value: string;
   onChange: (value: string) => void;
-  title: string;
-  onTitleChange: (title: string) => void;
 }
 
-export default function MarkdownEditor({
-  value,
-  onChange,
-  title,
-  onTitleChange,
-}: MarkdownEditorProps) {
+export default function MarkdownEditor({ value, onChange }: MarkdownEditorProps) {
   const { theme } = useTheme();
   const scrollRestore = useRef<{ el: HTMLTextAreaElement; top: number } | null>(
     null
@@ -67,17 +60,6 @@ export default function MarkdownEditor({
 
   return (
     <div className="h-full flex flex-col" data-color-mode={theme === "light" ? "light" : "dark"}>
-      {/* Title input */}
-      <div className="flex items-center h-10 px-3 border-b border-thin border-border shrink-0">
-        <input
-          type="text"
-          value={title}
-          onChange={(e) => onTitleChange(e.target.value)}
-          placeholder="Untitled"
-          className="w-full text-sm font-semibold text-foreground bg-transparent border-none outline-none placeholder:text-muted-foreground/40"
-        />
-      </div>
-
       {/* Markdown editor */}
       <div className="flex-1 overflow-hidden">
         <MDEditor

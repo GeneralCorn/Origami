@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { PageHeader } from "@/components/layout/app-shell";
 import { fetchLibrary, type Library, type LibraryItem } from "@/lib/api/library";
 
 // Facets are AND-ed across groups and OR-ed within one, which is what makes
@@ -101,23 +102,33 @@ export function LibraryView() {
 
   const active = FACET_ORDER.some(({ key }) => selection[key].size > 0);
 
-  if (error) {
+  if (error || !library) {
     return (
-      <div className="p-8 text-sm text-red-600 dark:text-red-400">
-        Could not load the library: {error}
-      </div>
+      <>
+        <PageHeader title="Library" />
+        {error ? (
+          <p className="p-8 text-sm text-destructive">Could not load the library: {error}</p>
+        ) : (
+          <p className="p-8 text-sm text-muted-foreground">Reading the library…</p>
+        )}
+      </>
     );
   }
 
-  if (!library) {
-    return <div className="p-8 text-sm opacity-60">Reading the library…</div>;
-  }
-
   return (
-    <div className="flex h-full min-h-0">
-      <aside className="w-56 shrink-0 overflow-y-auto border-r border-black/10 p-5 dark:border-white/10">
+    <>
+      <PageHeader
+        title="Library"
+        meta={
+          items.length === library.total
+            ? `${library.total} items`
+            : `${items.length} of ${library.total}`
+        }
+      />
+      <div className="flex min-h-0 flex-1">
+      <aside className="w-56 shrink-0 overflow-y-auto border-r border-border/70 p-5">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-xs font-medium tracking-wide uppercase opacity-60">Filter</h2>
+          <h2 className="text-xs font-semibold text-muted-foreground">Filter</h2>
           {active ? (
             <button
               type="button"
@@ -137,7 +148,7 @@ export function LibraryView() {
           }
           return (
             <section key={key} className="mt-6">
-              <h3 className="text-[11px] tracking-wide uppercase opacity-45">{label}</h3>
+              <h3 className="text-[11px] font-semibold text-muted-foreground">{label}</h3>
               <ul className="mt-2 space-y-0.5">
                 {values.map((value) => {
                   const on = selection[key].has(value);
@@ -171,21 +182,12 @@ export function LibraryView() {
       </aside>
 
       <div className="min-w-0 flex-1 overflow-y-auto">
-        <header className="flex items-baseline justify-between px-8 pt-7 pb-4">
-          <h1 className="text-lg font-medium">Library</h1>
-          <span className="text-sm tabular-nums opacity-50">
-            {items.length === library.total
-              ? `${library.total} items`
-              : `${items.length} of ${library.total}`}
-          </span>
-        </header>
-
         {items.length === 0 ? (
           <p className="px-8 py-16 text-center text-sm opacity-50">
             {library.total === 0 ? "Nothing ingested yet." : "No items match these filters."}
           </p>
         ) : (
-          <ul className="px-4 pb-10">
+          <ul className="px-4 pt-3 pb-10">
             {items.map((item) => (
               <li key={item.file_id}>
                 <article className="flex items-baseline gap-4 rounded-lg px-4 py-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
@@ -209,6 +211,7 @@ export function LibraryView() {
           </ul>
         )}
       </div>
-    </div>
+      </div>
+    </>
   );
 }

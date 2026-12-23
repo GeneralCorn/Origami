@@ -11,9 +11,15 @@ const IS_SMOKE_TEST = process.argv.includes("--smoke-test");
 const IS_TCC_PROBE = process.argv.includes("--tcc-probe");
 const IS_MAC = process.platform === "darwin";
 
-// Height of the app's own header strip. The Windows overlay must match it
-// or the OS-drawn buttons will not line up with the header.
+// Height of the app's own header strip.
 const TITLE_BAR_HEIGHT = 48;
+// The margin around the content sheet, the renderer's --shell-gap. The header
+// strip starts this far below the window edge.
+const SHELL_GAP = 6;
+// macOS has drawn its window controls 14 points tall since version 26.
+const TRAFFIC_LIGHT_HEIGHT = 14;
+// The Windows overlay starts at the window edge, so it spans the gap and the strip.
+const TITLE_BAR_OVERLAY_HEIGHT = SHELL_GAP + TITLE_BAR_HEIGHT;
 const DEFAULT_TITLE_BAR_COLOR = "#ffffff";
 const DEFAULT_TITLE_BAR_SYMBOL_COLOR = "#1a1a1a";
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL ?? "";
@@ -90,14 +96,14 @@ function createWindow(info: BackendInfo): void {
   const titleBarOptions = IS_MAC
     ? {
         titleBarStyle: "hiddenInset" as const,
-        trafficLightPosition: { x: 19, y: (TITLE_BAR_HEIGHT - 16) / 2 },
+        trafficLightPosition: { x: 19, y: SHELL_GAP + (TITLE_BAR_HEIGHT - TRAFFIC_LIGHT_HEIGHT) / 2 },
       }
     : {
         titleBarStyle: "hidden" as const,
         titleBarOverlay: {
           color: DEFAULT_TITLE_BAR_COLOR,
           symbolColor: DEFAULT_TITLE_BAR_SYMBOL_COLOR,
-          height: TITLE_BAR_HEIGHT,
+          height: TITLE_BAR_OVERLAY_HEIGHT,
         },
       };
 
@@ -149,7 +155,7 @@ function registerTitleBarThemeSync(): void {
       return;
     }
     const win = BrowserWindow.fromWebContents(event.sender);
-    win?.setTitleBarOverlay({ color, symbolColor, height: TITLE_BAR_HEIGHT });
+    win?.setTitleBarOverlay({ color, symbolColor, height: TITLE_BAR_OVERLAY_HEIGHT });
   });
 }
 

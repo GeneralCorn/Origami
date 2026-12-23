@@ -53,7 +53,7 @@ export default function NoteList({
   return (
     <div>
       {/* New note + refresh buttons */}
-      <div className="flex items-center gap-1 px-3 py-1.5">
+      <div className="flex items-center gap-1 px-2 pb-1">
         <button
           onClick={onCreate}
           className="flex items-center gap-1.5 flex-1 px-2.5 py-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-accent transition-colors duration-150"
@@ -89,9 +89,9 @@ export default function NoteList({
                   delay: index * 0.02,
                 }}
                 onClick={() => onSelect(note.id)}
-                className={`flex items-center gap-2.5 px-3 py-2 cursor-pointer
+                className={`mx-2 flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 cursor-pointer
                   transition-colors duration-150
-                  ${isActive ? "bg-accent" : "hover:bg-accent/50"}
+                  ${isActive ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/60"}
                   ${isConfirming ? "bg-red-50" : ""}`}
               >
                 <FileText className={`h-3.5 w-3.5 flex-shrink-0 ${
