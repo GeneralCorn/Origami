@@ -49,15 +49,21 @@ Three properties of the set limit what it can show. A language model wrote the q
 | **Fused, then Ettin-17M reranks 15** | **0.549** | 0.38 | 1.00 | 0.88 | 0.17 | 20 / 2 (0.000) |
 | Fused, then Ettin-17M reranks 50 | 0.556 | 0.37 | 1.00 | 0.92 | 0.20 | 24 / 5 (0.001) |
 | Dense `denseon`, then Ettin-17M reranks 50 | 0.569 | 0.42 | 1.00 | 0.92 | 0.17 | 26 / 5 (0.000) |
+| Fused, then Ettin-68M reranks 15 | 0.562 | 0.40 | 1.00 | 0.92 | 0.17 | 21 / 1 (0.000) |
+| Fused, then Ettin-68M reranks 50 | 0.604 | 0.48 | 1.00 | 0.96 | 0.17 | 29 / 3 (0.000) |
+| Fused, then `gte-reranker-modernbert-base` reranks 50 | 0.583 | 0.40 | 0.97 | 0.92 | 0.30 | 28 / 5 (0.000) |
+| Fused with `denseon`, then Ettin-68M reranks 50 | 0.611 | 0.50 | 1.00 | 0.96 | 0.17 | 31 / 4 (0.000) |
+| Fused with `denseon`, then `gte-reranker-modernbert-base` reranks 50 | 0.611 | 0.47 | 0.97 | 0.92 | 0.30 | 33 / 6 (0.000) |
 
 The row in bold is what `ORIGAMI_SEARCH_RERANK=1` runs. It was measured twice: once in the harness, and once through `services.rag.vector_search` itself against a store built from the same chunks. The two agree: 0.549 with 20 questions gained and 2 lost at the default depth of 15, and 0.556 with 24 gained and 5 lost at depth 50.
 
-Four readings of the table:
+Five readings of the table:
 
 1. **Dense search loses exact tokens.** `bge-small` alone finds 70 percent of the identifier questions and BM25 finds all of them. The shipped exact-token lane recovers part of that gap, and the keyword lane closes it.
 2. **A keyword lane alone is not enough.** BM25 answers 15 percent of the single-passage questions, half of what dense search manages, because a paraphrase shares few words with its passage. The two lanes fail on different questions, which is why fusing them helps.
 3. **The reranker matters more than the embedding model.** Moving from `bge-small` to `denseon` under the reranker changes the result by about one question in 144.
 4. **Not every reranker helps.** The MiniLM cross-encoder that fastembed ships is slower than Ettin-17M and gains half as much. Its result at depth 50 is worse than at depth 15, which means it demotes good candidates as the list grows.
+5. **A larger reranker buys accuracy at a latency the default cannot pay.** At the default depth of 15, Ettin-68M answers two more questions than Ettin-17M and takes three times as long. At depth 50 it reaches 0.604, and a search then takes 4 to 8 seconds on the CPU. The 17M model stays the default.
 
 Query and passage prefixes are part of a model's contract. `mdbr-leaf-ir` falls from 0.438 to 0.278 without its query prefix, and `denseon` from 0.528 to 0.507, which is why the registry in `services/embeddings.py` stores each model's prefixes and applies them per side.
 
@@ -68,11 +74,13 @@ Query and passage prefixes are part of a model's contract. `mdbr-leaf-ir` falls 
 | `bge-small-en-v1.5` (default) | 64 MB | 30 chunks/s to index, 5 ms per query |
 | `denseon` | 572 MB | 4 chunks/s to index, 30 ms per query, 768 dimensions |
 | Ettin-17M reranker | 68 MB | about 40 to 50 pairs/s, 0.4 s for 15 candidates, 0.9 to 1.0 s for 50 |
+| Ettin-68M reranker (not wired in) | 265 MB | about 11 pairs/s, 1.3 s for 15 candidates, 4 to 8 s for 50 |
+| `gte-reranker-modernbert-base` (not wired in) | 575 MB | 3 to 6 pairs/s, about 9 s for 50 |
 | Keyword index | none | built in memory from the store on first use, rebuilt when the store changes |
 
 ## 5. What is not settled
 
 - **Unanswerable questions.** Asking whether the top score is low when nothing answers the question gives an AUROC of 0.59 for shipped search and 0.70 under Ettin-17M. That is better, and still too weak to refuse on.
-- **Multi-part questions.** The best arm answers one in five. One search for a two-part question is the wrong tool, and the fix belongs in how the agent issues searches.
+- **Multi-part questions.** The built path answers one in six, and the best arm three in ten. One search for a two-part question is the wrong tool, and the fix belongs in how the agent issues searches.
 - **Screenshots and other languages.** Neither is in this corpus. OCR text from screenshots carries interface chrome that prose does not, and `bge-small-en` is an English model.
-- **Larger rerankers.** Ettin-68M and a ModernBERT reranker were queued and not finished when this was written.
+- **Larger rerankers on faster hardware.** Ettin-68M and the ModernBERT reranker score higher at depth 50 and are too slow on the CPU. Whether a GPU or Core ML path brings them under a second is untested.
