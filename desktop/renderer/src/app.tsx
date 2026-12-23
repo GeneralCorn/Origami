@@ -7,6 +7,7 @@ import CapturePage from "./pages/capture";
 import ChatPage from "./pages/chat";
 import DatabasePage from "./pages/database";
 import DigestPage from "./pages/digest";
+import GraphPage from "./pages/graph";
 import HomePage from "./pages/home";
 import LibraryPage from "./pages/library";
 
@@ -44,6 +45,7 @@ const ROUTES = [
   { path: "/c/:id", element: <ChatPage /> },
   { path: "/database", element: <DatabasePage /> },
   { path: "/library", element: <LibraryPage /> },
+  { path: "/graph", element: <GraphPage /> },
   { path: "/digest", element: <DigestPage /> },
   { path: "/capture", element: <CapturePage /> },
   ...SPIKE_ROUTES,

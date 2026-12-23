@@ -30,7 +30,7 @@ const THEMES: Theme[] = ["light", "dark", "palenight"];
  * and read back as bytes. That keeps the conversion tracking the
  * stylesheet rather than duplicating it as a hardcoded table.
  */
-function resolveHexColor(cssValue: string): string {
+export function resolveHexColor(cssValue: string): string {
   if (!cssValue) {
     return "";
   }
