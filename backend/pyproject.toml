@@ -20,6 +20,11 @@ dependencies = [
     # Already present through chromadb and fastembed. Declared because the
     # knowledge graph layout imports it directly.
     "numpy>=2.0",
+    # Also present through fastembed. Declared because the reranker loads
+    # its model with them directly.
+    "huggingface-hub>=0.30",
+    "onnxruntime>=1.20",
+    "tokenizers>=0.20",
     "uvicorn>=0.41.0",
     # Image decoding and downscaling for the screenshot path. Pure-Python
     # wheels, no OpenCV.
