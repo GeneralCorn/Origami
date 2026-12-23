@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LocateFixed, Orbit, Rows3, Search, Sparkles, X } from "lucide-react";
 
 import { fetchGraph, type GraphNode, type KnowledgeGraph } from "@/lib/api/graph";
+import type { SourceType } from "@/lib/api/library";
 import { HeaderButton, PageHeader } from "@/components/layout/app-shell";
 import { useNavigate } from "@/lib/router";
 import { resolveHexColor, useTheme, type Theme } from "@/lib/theme";
@@ -34,6 +35,7 @@ const LABEL_CLASSES: Record<SceneLabel["kind"], string> = {
   node: "max-w-72 truncate rounded-full bg-popover px-2.5 py-1 text-[12px] text-popover-foreground shadow-md ring-1 ring-border/70",
 };
 
+const HIDDEN = 0;
 const DIMMED = 0.3;
 const BACKGROUND = 0.5;
 const NEIGHBOUR_LABELS = 4;
@@ -85,6 +87,8 @@ export function GraphView() {
   const [hovered, setHovered] = useState(-1);
   const [pinnedCluster, setPinnedCluster] = useState(-1);
   const [query, setQuery] = useState("");
+  // The kinds shown. Empty shows every kind, so the filter never starts closed.
+  const [kinds, setKinds] = useState<ReadonlySet<SourceType>>(() => new Set());
   const [showPassages, setShowPassages] = useState(false);
   const [spinning, setSpinning] = useState(() => !prefersReducedMotion());
   const stageRef = useRef<HTMLDivElement>(null);
@@ -112,30 +116,84 @@ export function GraphView() {
     return byNode;
   }, [graph]);
 
+  const kindCounts = useMemo(() => {
+    const counts = new Map<SourceType, number>();
+    for (const node of graph?.nodes ?? []) {
+      counts.set(node.source_type, (counts.get(node.source_type) ?? 0) + 1);
+    }
+    return [...counts].sort((a, b) => b[1] - a[1]);
+  }, [graph]);
+
+  const shown = useCallback(
+    (index: number) => kinds.size === 0 || kinds.has(graph?.nodes[index]?.source_type as SourceType),
+    [graph, kinds],
+  );
+
+  const clusterSizes = useMemo(() => {
+    const sizes = new Map<number, number>();
+    graph?.nodes.forEach((node, index) => {
+      if (shown(index)) {
+        sizes.set(node.cluster, (sizes.get(node.cluster) ?? 0) + 1);
+      }
+    });
+    return sizes;
+  }, [graph, shown]);
+
+  const shownCount = useMemo(
+    () => [...clusterSizes.values()].reduce((total, size) => total + size, 0),
+    [clusterSizes],
+  );
+
+  const toggleKind = useCallback((kind: SourceType) => {
+    setKinds((current) => {
+      const next = new Set(current);
+      if (next.has(kind)) {
+        next.delete(kind);
+      } else {
+        next.add(kind);
+      }
+      return next;
+    });
+  }, []);
+
+  // A document filtered out of view cannot stay selected or pin its group.
+  useEffect(() => {
+    if (selected >= 0 && !shown(selected)) {
+      setSelected(-1);
+    }
+    if (pinnedCluster >= 0 && !clusterSizes.has(pinnedCluster)) {
+      setPinnedCluster(-1);
+    }
+  }, [selected, pinnedCluster, shown, clusterSizes]);
+
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!graph || !needle) {
       return null;
     }
-    return graph.nodes.flatMap((node, index) => (node.title.toLowerCase().includes(needle) ? [index] : []));
-  }, [graph, query]);
+    return graph.nodes.flatMap((node, index) =>
+      shown(index) && node.title.toLowerCase().includes(needle) ? [index] : [],
+    );
+  }, [graph, query, shown]);
 
   const strengths = useMemo(() => {
-    if (!graph || (!matches && pinnedCluster < 0 && selected < 0)) {
+    if (!graph || (!matches && pinnedCluster < 0 && selected < 0 && kinds.size === 0)) {
       return null;
     }
     const values = new Float32Array(graph.nodes.length).fill(1);
     const matched = matches ? new Set(matches) : null;
     const near = selected >= 0 ? new Set((neighbours.get(selected) ?? []).map((n) => n.index)) : null;
     graph.nodes.forEach((node, index) => {
-      if ((matched && !matched.has(index)) || (pinnedCluster >= 0 && node.cluster !== pinnedCluster)) {
+      if (!shown(index)) {
+        values[index] = HIDDEN;
+      } else if ((matched && !matched.has(index)) || (pinnedCluster >= 0 && node.cluster !== pinnedCluster)) {
         values[index] = DIMMED;
       } else if (near && index !== selected && !near.has(index)) {
         values[index] = BACKGROUND;
       }
     });
     return values;
-  }, [graph, matches, pinnedCluster, selected, neighbours]);
+  }, [graph, matches, pinnedCluster, selected, neighbours, kinds, shown]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -202,14 +260,17 @@ export function GraphView() {
     }
     if (selected >= 0) {
       named.add(selected);
-      (neighbours.get(selected) ?? []).slice(0, NEIGHBOUR_LABELS).forEach((n) => named.add(n.index));
+      (neighbours.get(selected) ?? [])
+        .filter((n) => shown(n.index))
+        .slice(0, NEIGHBOUR_LABELS)
+        .forEach((n) => named.add(n.index));
     }
     const labels: SceneLabel[] = [...named].map((index) => {
       const node = graph.nodes[index];
       return { key: `node-${index}`, text: node.title, kind: "node", x: node.x, y: node.y, z: node.z, node: index };
     });
     for (const cluster of graph.clusters) {
-      if (cluster.label && (pinnedCluster < 0 || cluster.id === pinnedCluster)) {
+      if (cluster.label && clusterSizes.has(cluster.id) && (pinnedCluster < 0 || cluster.id === pinnedCluster)) {
         labels.push({
           key: `cluster-${cluster.id}`,
           text: cluster.label,
@@ -221,7 +282,7 @@ export function GraphView() {
       }
     }
     sceneRef.current?.setLabels(labels);
-  }, [graph, hovered, selected, pinnedCluster, neighbours]);
+  }, [graph, hovered, selected, pinnedCluster, neighbours, shown, clusterSizes]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -251,7 +312,7 @@ export function GraphView() {
         title="Knowledge graph"
         meta={
           graph?.nodes.length
-            ? `${graph.nodes.length.toLocaleString()} documents, ${graph.passages.total.toLocaleString()} passages`
+            ? `${(kinds.size ? `${shownCount.toLocaleString()} of ` : "") + graph.nodes.length.toLocaleString()} documents, ${graph.passages.total.toLocaleString()} passages`
             : null
         }
       >
@@ -321,10 +382,49 @@ export function GraphView() {
                 ) : null}
               </form>
 
+              {kindCounts.length > 1 ? (
+                <div
+                  role="group"
+                  aria-label="Show documents of these kinds"
+                  className="absolute top-14 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-1 rounded-full bg-popover p-1 shadow-sm ring-1 ring-border/70"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={kinds.size === 0}
+                    onClick={() => setKinds(new Set())}
+                    className={`h-7 rounded-full px-2.5 text-xs font-medium transition-colors ${
+                      kinds.size === 0 ? "bg-foreground text-background" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                    }`}
+                  >
+                    All
+                  </button>
+                  {kindCounts.map(([kind, count]) => {
+                    const on = kinds.has(kind);
+                    return (
+                      <button
+                        key={kind}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggleKind(kind)}
+                        className={`flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors ${
+                          on ? "bg-foreground text-background" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                        }`}
+                      >
+                        {KIND_NAMES[kind] ?? kind}
+                        <span className={`tabular-nums ${on ? "opacity-70" : "opacity-60"}`}>{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
               <div className="absolute bottom-3 left-3 w-64 rounded-xl bg-popover p-2 shadow-sm ring-1 ring-border/70">
                 <ul>
                   {graph.clusters.map((cluster) => {
                     const pinned = pinnedCluster === cluster.id;
+                    const size = clusterSizes.get(cluster.id) ?? 0;
+                    if (!size) {
+                      return null;
+                    }
                     return (
                       <li key={cluster.id}>
                         <button
@@ -340,7 +440,7 @@ export function GraphView() {
                             style={{ backgroundColor: palette[cluster.id % palette.length] }}
                           />
                           <span className="min-w-0 flex-1 truncate">{cluster.label || "Unnamed group"}</span>
-                          <span className="tabular-nums text-muted-foreground">{cluster.size}</span>
+                          <span className="tabular-nums text-muted-foreground">{size}</span>
                         </button>
                       </li>
                     );
@@ -431,7 +531,7 @@ export function GraphView() {
 
             <h3 className="mt-6 text-xs font-medium text-muted-foreground">Linked documents</h3>
             <ul className="mt-1.5 -mx-2">
-              {(neighbours.get(selected) ?? []).map((neighbour) => (
+              {(neighbours.get(selected) ?? []).filter((neighbour) => shown(neighbour.index)).map((neighbour) => (
                 <li key={neighbour.index}>
                   <button
                     type="button"

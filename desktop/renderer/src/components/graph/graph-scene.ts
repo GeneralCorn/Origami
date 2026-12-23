@@ -401,7 +401,9 @@ export class GraphScene {
     const edgeStrengths = this.edgeGeometry.getAttribute("strength") as THREE.BufferAttribute;
     this.graph.edges.forEach((edge, index) => {
       let strength = this.baseEdgeStrengths[index * 2];
-      if (focus >= 0) {
+      if (strengths && (strengths[edge.source] <= 0 || strengths[edge.target] <= 0)) {
+        strength = 0;
+      } else if (focus >= 0) {
         strength = edge.source === focus || edge.target === focus ? 0.85 : strength * 0.25;
       } else if (strengths) {
         strength *= Math.min(strengths[edge.source], strengths[edge.target]);
@@ -491,7 +493,8 @@ export class GraphScene {
   /**
    * Find the document under the pointer, nearest to the camera when several
    * overlap. A faded document still answers, so a filter never traps the
-   * view. With passages showing, a passage dot answers for its document.
+   * view, but a hidden one (strength 0) does not. With passages showing, a
+   * passage dot answers for its document.
    */
   private pick(): void {
     let found = -1;
@@ -499,7 +502,11 @@ export class GraphScene {
     if (pointer && !this.pressedAt) {
       let nearest = Infinity;
       const scale = this.uniforms.zoom.value / this.renderer.getPixelRatio();
+      const strengths = this.emphasis.strengths;
       this.graph.nodes.forEach((node, index) => {
+        if (strengths && strengths[index] <= 0) {
+          return;
+        }
         const spot = this.project(node.x, node.y, node.z);
         if (!spot) {
           return;
