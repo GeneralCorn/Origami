@@ -30,7 +30,15 @@ Dark Theme:
 
 Reasoning currently runs on Anthropic's API and needs your own key: the agent calls Claude Haiku and Sonnet for planning, retrieval review, and answers, which means retrieved passages are sent to Anthropic on those turns. Ingestion, embedding, and storage stay local. Restoring a local generation path is on the roadmap below, and until it lands, treat "local" as describing where your data lives rather than where inference happens.
 
-**Stack:** FastAPI + LangGraph + ChromaDB (backend), Next.js 16 + React 19 + AI SDK v6 (frontend)
+**Stack:** FastAPI + LangGraph + ChromaDB (backend), Electron + Vite + React 19 + AI SDK v6 (desktop app)
+
+## Architecture
+
+![Origami architecture: sources are read and stored on the Mac, and only model calls leave it](./images/architecture.svg)
+
+Electron hosts the React interface and starts the FastAPI backend as a local process, and that backend owns ingest, the Chroma store and search. Two things leave the Mac, both to the Claude API under your own key: each PDF chunk at ingest, for its context blurb, and the top passages plus the open note on each question. Dashed boxes are proposals that are not built.
+
+[docs/OVERVIEW.md](./docs/OVERVIEW.md) walks through each layer, the retrieval method and why each model was chosen.
 
 ## Roadmap
 
