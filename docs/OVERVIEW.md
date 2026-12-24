@@ -34,7 +34,7 @@ Origami uses Anthropic's Contextual Retrieval. Each chunk is embedded together w
 
 Screenshots skip step 2. Apple Vision reads their text on the device, and search demotes lines that repeat across many screenshots, since those are interface furniture.
 
-Anthropic's full recipe adds keyword search and a reranker. Both are built and stay off until `ORIGAMI_SEARCH_RERANK=1` is set: BM25 results are fused with the dense ranking, and a 17M-parameter cross-encoder rereads the best 15 candidates. On 180 questions over 46 papers, that lifts the right passage into the top five from 42 to 55 percent of the time, for about 0.4 seconds a search.
+Anthropic's full recipe adds keyword search and a reranker. Both are built and stay off until `ORIGAMI_SEARCH_RERANK=1` is set: BM25 results are fused with the dense ranking, and a 17M-parameter cross-encoder rereads the best 15 candidates. On 180 questions over 46 papers, that lifts the right passage into the top five from 42 to 55 percent of the time, for about 0.4 seconds a search. `ORIGAMI_SEARCH_NEIGHBOURS=1` also hands the agent the chunk on either side of each passage, which puts the right passage in front of it 65 percent of the time.
 
 ## Architecture
 

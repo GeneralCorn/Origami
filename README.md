@@ -179,6 +179,8 @@ All config is driven by `.env.local` files (git-ignored). Each directory ships a
 | `ORIGAMI_SEARCH_RERANK` | unset | `1` adds a keyword lane to search and lets a local cross-encoder pick the passages. See [RETRIEVAL_BENCHMARK.md](./docs/RETRIEVAL_BENCHMARK.md) |
 | `ORIGAMI_RERANK_MODEL` | `cross-encoder/ettin-reranker-17m-v1` | The cross-encoder. A 68 MB download on the first reranked search |
 | `ORIGAMI_RERANK_DEPTH` | `15` | How many fused candidates the cross-encoder reads per search. `50` gains about one question in 144 and takes twice as long |
+| `ORIGAMI_SEARCH_RESULTS` | `5` | Passages the agent asks for per search |
+| `ORIGAMI_SEARCH_NEIGHBOURS` | `0` | `1` also hands the agent the chunk on either side of each text passage. With reranking on, the answering passage then reaches the model for 65 percent of the benchmark questions instead of 55 |
 | `CHROMA_DIR` | `chroma_data` | Path to ChromaDB storage |
 | `CHROMA_COLLECTION` | `documents` | ChromaDB collection name |
 | `FRONTEND_URL` | `http://localhost:3000` | Allowed CORS origin. Electron passes the renderer's real origin instead |

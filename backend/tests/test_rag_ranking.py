@@ -16,6 +16,7 @@ from services.rag import (
     exact_tokens,
     rerank,
     vector_search,
+    with_neighbours,
 )
 
 
@@ -41,10 +42,12 @@ class _FakeChroma:
             "distances": [[r[3] for r in top]],
         }
 
-    def get(self, where=None, where_document=None, include=None, limit=None):
-        self.gets.append({"where": where, "where_document": where_document})
+    def get(self, ids=None, where=None, where_document=None, include=None, limit=None):
+        self.gets.append({"ids": ids, "where": where, "where_document": where_document})
         token = (where_document or {}).get("$contains")
-        if include == ["metadatas"] and (where or {}).get("modality") == "ocr":
+        if ids is not None:
+            matched = [r for r in self.records if r[0] in ids]
+        elif include == ["metadatas"] and (where or {}).get("modality") == "ocr":
             matched = [r for r in self.records if r[2].get("modality") == "ocr"]
         else:
             matched = [r for r in self.records if token is None or token in r[1]]
@@ -196,3 +199,73 @@ def test_line_frequency_is_cached_until_invalidated(monkeypatch):
     rag.invalidate_line_frequency()
     rag.line_frequency(fake)
     assert len(fake.gets) == 2
+
+
+# ── Neighbours ────────────────────────────────────────────────────
+
+
+def _chunk(index, file_id="paper"):
+    text = f"chunk {index} of {file_id}, long enough to count as a real passage"
+    return (f"{file_id}-{index}", text, _meta(file_id, text, modality="text", source_type="pdf", chunk_index=index))
+
+
+async def test_neighbours_join_a_text_hit_in_reading_order(monkeypatch):
+    records = [_chunk(index) for index in range(6)]
+    fake = _FakeChroma([(*records[3], 0.2)], records)
+    monkeypatch.setattr(rag, "get_collection", lambda: fake)
+    hits = await vector_search("q", n_results=1)
+
+    widened = with_neighbours(hits, 1)
+
+    assert [hit["id"] for hit in widened] == ["paper-2", "paper-3", "paper-4"]
+    assert {hit["score"] for hit in widened} == {hits[0]["score"]}
+    assert widened[0]["text"] == records[2][1]
+    assert widened[0]["prov_trust"] == "untrusted"
+
+
+async def test_overlapping_windows_read_as_one_passage(monkeypatch):
+    records = [_chunk(index) for index in range(6)]
+    fake = _FakeChroma([(*records[4], 0.2), (*records[3], 0.3)], records)
+    monkeypatch.setattr(rag, "get_collection", lambda: fake)
+    hits = await vector_search("q", n_results=2)
+
+    widened = with_neighbours(hits, 1)
+
+    assert [hit["id"] for hit in widened] == ["paper-2", "paper-3", "paper-4", "paper-5"]
+    assert widened[1]["score"] == hits[1]["score"]
+
+
+async def test_items_keep_the_order_of_their_best_hit(monkeypatch):
+    records = [_chunk(index, "later") for index in range(3)] + [_chunk(index, "earlier") for index in range(3)]
+    fake = _FakeChroma([(*records[1], 0.2), (*records[4], 0.3), (*records[0], 0.4)], records)
+    monkeypatch.setattr(rag, "get_collection", lambda: fake)
+    hits = await vector_search("q", n_results=3)
+
+    widened = with_neighbours(hits, 1)
+
+    assert [hit["id"] for hit in widened] == ["later-0", "later-1", "later-2", "earlier-0", "earlier-1", "earlier-2"]
+
+
+async def test_only_text_segments_inside_the_item_are_looked_up(monkeypatch):
+    first = _chunk(0)
+    seen = "ERROR: connection refused at line 42 of the deploy script"
+    shot = ("shot-0", seen, _meta("shot", seen, chunk_index=0))
+    fake = _FakeChroma([(*first, 0.2), (*shot, 0.3)], [first, _chunk(1), shot, ("shot-1", seen, _meta("shot", seen, chunk_index=1))])
+    monkeypatch.setattr(rag, "get_collection", lambda: fake)
+    hits = await vector_search("q", n_results=2)
+
+    widened = with_neighbours(hits, 1)
+
+    assert [hit["id"] for hit in widened] == ["paper-0", "paper-1", "shot-0"]
+    assert fake.gets[-1]["ids"] == ["paper-1"]
+
+
+async def test_a_reach_of_zero_leaves_the_hits_alone(monkeypatch):
+    records = [_chunk(index) for index in range(3)]
+    fake = _FakeChroma([(*records[1], 0.2)], records)
+    monkeypatch.setattr(rag, "get_collection", lambda: fake)
+    hits = await vector_search("q", n_results=1)
+    lookups = len(fake.gets)
+
+    assert with_neighbours(hits, 0) == hits
+    assert len(fake.gets) == lookups
