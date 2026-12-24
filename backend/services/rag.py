@@ -26,6 +26,9 @@ adjustments. A keyword lane (services/keyword_index.py) is fused with the
 dense ranking, and a local cross-encoder (services/reranker.py) scores
 each surviving passage against the query. The keyword lane ranks what the
 exact-token lookup only finds, so the lookup is skipped in that mode.
+
+with_neighbours widens a result list after it is ranked: each text hit
+comes back with the segments on either side of it.
 """
 
 import asyncio
@@ -41,7 +44,7 @@ from config import RERANK_DEPTH, SEARCH_RERANK
 from services.chroma import get_collection
 from services.keyword_index import keyword_search
 from services.reranker import relevance
-from services.schema import read_schema_fields
+from services.schema import read_schema_fields, segment_id
 
 logger = logging.getLogger(__name__)
 
@@ -321,3 +324,45 @@ async def vector_search(
 
     counts, item_count = line_frequency(collection)
     return rerank(list(hits.values()), counts, item_count)[:n_results]
+
+
+def _window(hit: dict[str, Any], reach: int) -> list[str]:
+    """Record ids of a hit and the segments within reach of it, in reading order."""
+    if hit["modality"] != "text":
+        return [hit["id"]]
+    ordinal = hit["chunk_index"]
+    return [
+        hit["id"] if position == ordinal else segment_id(hit["file_id"], position)
+        for position in range(max(0, ordinal - reach), ordinal + reach + 1)
+    ]
+
+
+def with_neighbours(hits: list[dict[str, Any]], reach: int) -> list[dict[str, Any]]:
+    """Each text hit with the segments on either side of it.
+
+    A search often lands one chunk away from the sentence that answers the
+    question, on the paragraph that introduces the topic. A segment id is
+    an Item id and an ordinal, so the neighbours cost one lookup by id and
+    no model pass. A neighbour takes the score of the hit that brought it
+    in, and a segment two hits share is returned once. An Item's segments
+    come back together in reading order, and Items keep the order of
+    their best hit, so overlapping windows read as one passage.
+    docs/RETRIEVAL_BENCHMARK.md section 6 has what this buys.
+    """
+    if reach < 1:
+        return hits
+    known = {hit["id"]: hit for hit in hits}
+    scores: dict[str, float] = {}
+    for hit in hits:
+        for record_id in _window(hit, reach):
+            scores.setdefault(record_id, hit["score"])
+    missing = [record_id for record_id in scores if record_id not in known]
+    if missing:
+        stored = get_collection().get(ids=missing, include=["metadatas", "documents"])
+        for position, record_id in enumerate(stored["ids"]):
+            known[record_id] = _hit(record_id, stored["documents"][position], stored["metadatas"][position], scores[record_id], position)
+    found = [known[record_id] for record_id in scores if record_id in known]
+    first_seen: dict[str, int] = {}
+    for position, hit in enumerate(found):
+        first_seen.setdefault(hit["file_id"], position)
+    return sorted(found, key=lambda hit: (first_seen[hit["file_id"]], hit["chunk_index"]))

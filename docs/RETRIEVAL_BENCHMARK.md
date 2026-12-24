@@ -1,7 +1,7 @@
 # Retrieval Benchmark
 
 **Date:** 2026-12-23
-**Status:** Measured. The embedding registry in `services/embeddings.py` and the optional reranked search in `services/rag.py` follow from it.
+**Status:** Measured. The embedding registry in `services/embeddings.py`, the optional reranked search in `services/rag.py` and the optional neighbour lookup beside it follow from it.
 **Question:** does a newer embedding model, a keyword lane or a reranker find the right passage more often than the search Origami ships?
 
 ---
@@ -13,6 +13,8 @@ A keyword lane fused with the dense one, followed by a small local cross-encoder
 A newer embedding model alone helps less and costs more. `denseon` reaches 53 percent as a pure dense search, for a 572 MB download, vectors twice as wide and indexing about seven times slower. Under the reranker the choice of embedding model stops mattering: every first stage tested lands between 55 and 57 percent. The default therefore stays `bge-small-en-v1.5`, and `denseon` is available through `EMBEDDING_MODEL`.
 
 Reranking is off by default because it adds a model download and roughly 0.4 seconds to every search. Turning it on is the recommended next step once that cost is acceptable.
+
+A second change needs no model. A search often lands on the chunk beside the one that holds the answer, so handing the agent the chunk on either side of each passage puts the answering passage in front of it for 65 percent of the questions instead of 55, at the same search time. `ORIGAMI_SEARCH_NEIGHBOURS=1` turns it on, and section 6 has the measurement.
 
 ## 2. What was measured
 
@@ -81,6 +83,36 @@ Query and passage prefixes are part of a model's contract. `mdbr-leaf-ir` falls 
 ## 5. What is not settled
 
 - **Unanswerable questions.** Asking whether the top score is low when nothing answers the question gives an AUROC of 0.59 for shipped search and 0.70 under Ettin-17M. That is better, and still too weak to refuse on.
-- **Multi-part questions.** The built path answers one in six, and the best arm three in ten. One search for a two-part question is the wrong tool, and the fix belongs in how the agent issues searches.
+- **Multi-part questions.** The built path answers one in six, and the best arm in section 3 three in ten. Reading the neighbours of each passage raises that to 12 of 30 at five passages and 16 of 30 at eight. A separate search for each part does not help (section 6), because each part still has to land its exact passage in two or three places.
+- **Whether answers improve.** Every number here says whether the answering passage reached the model. Whether the written answer is then correct needs model calls on each question and has not been run.
+- **Context blurbs.** The benchmark store holds bare chunks. The blurb Claude Haiku writes in front of each chunk at ingest was not part of any arm, so the app with an API key set may sit above or below these numbers.
 - **Screenshots and other languages.** Neither is in this corpus. OCR text from screenshots carries interface chrome that prose does not, and `bge-small-en` is an English model.
 - **Larger rerankers on faster hardware.** Ettin-68M and the ModernBERT reranker score higher at depth 50 and are too slow on the CPU. Whether a GPU or Core ML path brings them under a second is untested.
+
+## 6. Reading around a hit
+
+Section 3 counts a question as answered only when the answering chunk is among the five passages the agent asks for. A second round on the same 144 answerable questions asked what else puts that chunk in front of the model. Every setting below ran through `services.rag` against the store built for section 3.
+
+| What the agent reads per search | Reranking off | Reranking on, depth 15 | Reranking on, depth 50 | Text read |
+|---|---|---|---|---|
+| 5 passages (the default) | 0.424 | 0.549 | 0.556 | 5,500 characters |
+| **5 passages and the chunk on either side of each** | 0.507 | **0.653** | 0.667 | 13,900 characters |
+| 8 passages and the chunk on either side of each | 0.556 | 0.708 | 0.708 | 21,400 characters |
+| 15 passages, no neighbours | 0.549 | 0.625 | 0.674 | 16,500 characters |
+
+The row in bold is `ORIGAMI_SEARCH_RERANK=1` with `ORIGAMI_SEARCH_NEIGHBOURS=1`. `ORIGAMI_SEARCH_RESULTS=8` gives the row below it.
+
+Four readings:
+
+1. **A search often lands next to the answer.** With reranking on, the two adjacent chunks answer 15 more questions and lose none, since the wider list contains the narrower one. Single-passage questions go from 23 to 29 of 60, and multi-part questions from 5 to 12 of 30.
+2. **Neighbours use the text better than a longer list when the reranker reads 15 candidates.** Five passages with neighbours reach 0.653 on 13,900 characters, and 15 separate passages reach 0.625 on 16,500. At depth 50 the two are level, and with reranking off the longer list is ahead.
+3. **The lookup is free and the text is not.** A segment id is an Item id and an ordinal, so the neighbours are one lookup by id, and the median search stayed at 0.3 seconds. The agent's reading call receives about 2,100 more input tokens per search at five passages.
+4. **A reach of one is enough.** Five passages with two chunks on either side reach 0.694 over 20 chunks. Eight passages with one on either side reach 0.708 over the same 20.
+
+Both settings keep their old defaults, five passages and no neighbours. The numbers show the answering passage reaching the model more often. They do not show the answer improving, which is the first item in section 5 that needs model calls.
+
+Three ideas were measured on the same questions and did not pay:
+
+- **One search per part.** A current Haiku-class model, shown only the question text, stood in for a planning call. It split 24 of the 30 multi-part questions and 8 of the other 114. Searching each part and interleaving the results answered 3 more questions and lost 1 at five passages (0.549 to 0.562, p = 0.63), and changed nothing on top of neighbours (0.653 to 0.646). A two-part question is two single-passage questions, and the single-passage rate is the limit. An extra model call on every turn is not justified.
+- **A cap on passages per document.** Keeping at most three chunks from one paper lowers `hit@5` from 0.556 to 0.493 at depth 50, because the right paper usually supplies several of the best passages.
+- **A free context prefix.** Embedding each chunk with its paper's title in front gained 5 questions and lost 6 at five passages under the reranker. Adding the nearest section heading gained 9 and lost 6. Neither differs from no change (p = 1.00 and 0.61).

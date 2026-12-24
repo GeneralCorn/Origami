@@ -31,8 +31,8 @@ from prompts import (
     REVIEW_PROMPT,
 )
 from routes.notes import create_note_file, append_to_note
-from services.rag import vector_search
-from config import LOOPS_BY_ROUTE, NOTES_DIR
+from services.rag import vector_search, with_neighbours
+from config import LOOPS_BY_ROUTE, NOTES_DIR, SEARCH_NEIGHBOURS, SEARCH_RESULTS
 from services import usage
 from services.llm import Budget, ModelResult, Prompt, Purpose, complete
 
@@ -246,7 +246,8 @@ async def retrieve_node(state: ResearchState) -> ResearchState:
     t0 = time.perf_counter()
     query = state["current_query"]
 
-    chunks = await vector_search(query, n_results=5, file_ids=state.get("scope"))
+    chunks = await vector_search(query, n_results=SEARCH_RESULTS, file_ids=state.get("scope"))
+    chunks = with_neighbours(chunks, SEARCH_NEIGHBOURS)
     state["retrieved_excerpts"] = [
         _excerpt_block(i + 1, chunk) for i, chunk in enumerate(chunks)
     ]

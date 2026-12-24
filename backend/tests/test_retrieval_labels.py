@@ -86,3 +86,29 @@ def test_a_hit_without_the_newer_fields_still_renders():
     """Records written before collections existed carry none of them."""
     block = _excerpt_block(4, _OCR_HIT)
     assert block.startswith("[4] shot.png (screenshot) — text read out of an image, verbatim")
+
+
+async def test_retrieval_reads_the_configured_count_and_reach(monkeypatch):
+    from services import agent
+    from services.llm import Budget
+
+    asked = {}
+
+    async def fake_search(query, n_results, file_ids=None):
+        asked["n_results"] = n_results
+        return [_OCR_HIT]
+
+    def fake_neighbours(hits, reach):
+        asked["reach"] = reach
+        return [*hits, _CAPTION_HIT]
+
+    monkeypatch.setattr(agent, "vector_search", fake_search)
+    monkeypatch.setattr(agent, "with_neighbours", fake_neighbours)
+    monkeypatch.setattr(agent, "SEARCH_RESULTS", 8)
+    monkeypatch.setattr(agent, "SEARCH_NEIGHBOURS", 1)
+    state = agent._initial_state([], "", "q", "normal_rag", 1, Budget.interactive(), False, "", None, None)
+
+    state = await agent.retrieve_node(state)
+
+    assert asked == {"n_results": 8, "reach": 1}
+    assert len(state["retrieved_excerpts"]) == 2
