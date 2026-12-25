@@ -1,6 +1,7 @@
 const benchmark = [
-  { label: "Default search", value: 42 },
+  { label: "Embedding search alone", value: 42 },
   { label: "With keyword lane and reranker", value: 55 },
+  { label: "Reading eight passages and the chunks beside them", value: 71 },
 ];
 
 const waiting = [
@@ -85,9 +86,10 @@ export function Roadmap() {
           <NewBadge />
           <h3 className={featureTitleClass}>Better search, still on your Mac</h3>
           <p className="mt-3 max-w-[32rem] leading-relaxed text-muted">
-            An optional keyword lane and a local reranker for search, off until you switch them
-            on. On a benchmark of 180 questions over 46 papers, they raised top-five accuracy
-            from 42 to 55 percent.
+            A keyword lane and a local reranker now run on every search, and the agent reads the
+            chunk on either side of each passage. On a benchmark of 180 questions over 46 papers,
+            the passage that answers the question reaches the agent 71 percent of the time, up
+            from 42.
           </p>
           <dl className="mt-auto flex flex-col gap-4 pt-8">
             {benchmark.map((row) => (

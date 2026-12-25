@@ -51,6 +51,7 @@ async def _run_turn(monkeypatch, route: str) -> dict:
         return route, result
 
     monkeypatch.setattr(agent, "vector_search", fake_search)
+    monkeypatch.setattr(agent, "SEARCH_NEIGHBOURS", 0)
     monkeypatch.setattr(agent, "classify_query", fake_classify)
 
     meta = {}

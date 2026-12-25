@@ -31,7 +31,8 @@ class _Store:
         if where == {"modality": "ocr"}:
             matched = []
         else:
-            matched = [record for record in self.records if ids is None or record[0] in ids]
+            needle = (where_document or {}).get("$contains", "")
+            matched = [record for record in self.records if (ids is None or record[0] in ids) and needle in record[1]]
         return {
             "ids": [record[0] for record in matched],
             "documents": [record[1] for record in matched],
@@ -189,6 +190,41 @@ async def test_a_passage_only_the_keyword_lane_finds_can_win(monkeypatch):
     assert hits[0]["file_id"] == "paper-b"
     assert {record[1] for record in _PASSAGES[:3]} <= set(asked[0])
     assert all(get["where_document"] is None for get in store.gets)
+
+
+@pytest.mark.asyncio
+async def test_search_runs_without_a_reranker_that_cannot_load(monkeypatch):
+    store = _Store(_PASSAGES, dense_order=["a", "b"])
+
+    def _unavailable(query, passages):
+        raise reranker.RerankerUnavailable("model not downloaded")
+
+    monkeypatch.setattr(rag, "SEARCH_RERANK", True)
+    monkeypatch.setattr(rag, "get_collection", lambda: store)
+    monkeypatch.setattr(rag, "relevance", _unavailable)
+
+    hits = await rag.vector_search("what does SkillRouter-Embedding-0.6B reach", n_results=3)
+
+    assert [hit["id"] for hit in hits][:2] == ["a", "c"]
+    assert hits[1]["matched_token"] == "SkillRouter-Embedding-0.6B"
+    assert hits[1]["score"] > hits[2]["score"]
+
+
+def test_a_failed_load_is_not_retried_at_once(monkeypatch):
+    loads = []
+
+    def _fail():
+        loads.append(1)
+        raise OSError("no network")
+
+    monkeypatch.setattr(reranker, "_cross_encoder", _fail)
+    monkeypatch.setattr(reranker, "_retry_at", 0.0)
+
+    for _ in range(2):
+        with pytest.raises(reranker.RerankerUnavailable):
+            reranker.relevance("q", ["x"])
+
+    assert len(loads) == 1
 
 
 @pytest.mark.asyncio

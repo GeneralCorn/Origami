@@ -40,6 +40,7 @@ async def _run(monkeypatch, route: str, query: str = "what does the paper say ab
         ]
 
     monkeypatch.setattr(agent, "vector_search", fake_search)
+    monkeypatch.setattr(agent, "SEARCH_NEIGHBOURS", 0)
 
     async def fake_classify(q, history, note_preview, budget):
         # Stand in for the classifier's decision, but still spend its call,

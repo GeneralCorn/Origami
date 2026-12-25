@@ -193,10 +193,11 @@ LOOPS_BY_ROUTE: dict[str, int] = _parse_loops(os.getenv("ORIGAMI_LOOPS_BY_ROUTE"
 CHEAP_FINAL: bool = os.getenv("ORIGAMI_CHEAP_FINAL", "") not in ("", "0", "false", "False")
 
 # Add a keyword lane beside the dense one and let a local cross-encoder
-# pick the passages the agent reads. Off by default: the first search
-# downloads the reranker, and every search then costs one model pass per
-# candidate. docs/RETRIEVAL_BENCHMARK.md has what it buys.
-SEARCH_RERANK: bool = os.getenv("ORIGAMI_SEARCH_RERANK", "") not in ("", "0", "false", "False")
+# pick the passages the agent reads. The first search downloads the
+# reranker (68 MB), and every search then costs one model pass per
+# candidate, about 0.2 s. Set it to 0 to turn both off.
+# docs/RETRIEVAL_BENCHMARK.md has what it buys.
+SEARCH_RERANK: bool = os.getenv("ORIGAMI_SEARCH_RERANK", "1") not in ("", "0", "false", "False")
 RERANK_MODEL: str = os.getenv("ORIGAMI_RERANK_MODEL", "cross-encoder/ettin-reranker-17m-v1")
 RERANK_DEPTH: int = int(os.getenv("ORIGAMI_RERANK_DEPTH", "15"))
 
@@ -204,9 +205,10 @@ RERANK_DEPTH: int = int(os.getenv("ORIGAMI_RERANK_DEPTH", "15"))
 # on either side of each text passage it reads along with it. A search
 # often lands one chunk away from the answer, so a reach of 1 recovers
 # more than a longer list holding the same amount of text.
-# docs/RETRIEVAL_BENCHMARK.md section 6 has the measurement.
-SEARCH_RESULTS: int = int(os.getenv("ORIGAMI_SEARCH_RESULTS", "5"))
-SEARCH_NEIGHBOURS: int = int(os.getenv("ORIGAMI_SEARCH_NEIGHBOURS", "0"))
+# docs/RETRIEVAL_BENCHMARK.md section 6 has the measurement, and
+# section 7 the answer check these defaults come from.
+SEARCH_RESULTS: int = int(os.getenv("ORIGAMI_SEARCH_RESULTS", "8"))
+SEARCH_NEIGHBOURS: int = int(os.getenv("ORIGAMI_SEARCH_NEIGHBOURS", "1"))
 
 # Answer every model call from a local stub and dump the would-be request
 # to disk instead of calling the API. Lets the whole pipeline, prompt

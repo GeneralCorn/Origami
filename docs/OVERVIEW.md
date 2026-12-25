@@ -34,7 +34,7 @@ Origami uses Anthropic's Contextual Retrieval. Each chunk is embedded together w
 
 Screenshots skip step 2. Apple Vision reads their text on the device, and search demotes lines that repeat across many screenshots, since those are interface furniture.
 
-Anthropic's full recipe adds keyword search and a reranker. Both are built and stay off until `ORIGAMI_SEARCH_RERANK=1` is set: BM25 results are fused with the dense ranking, and a 17M-parameter cross-encoder rereads the best 15 candidates. On 180 questions over 46 papers, that lifts the right passage into the top five from 42 to 55 percent of the time, for about 0.4 seconds a search. `ORIGAMI_SEARCH_NEIGHBOURS=1` also hands the agent the chunk on either side of each passage, which puts the right passage in front of it 65 percent of the time.
+Anthropic's full recipe adds keyword search and a reranker. Both run by default: BM25 results are fused with the dense ranking, and a 17M-parameter cross-encoder rereads the best 15 candidates. On 180 questions over 46 papers, that lifts the right passage into the top five from 42 to 55 percent of the time, for about 0.4 seconds a search. The agent reads eight passages and the chunk on either side of each, which puts the right passage in front of it 71 percent of the time. `ORIGAMI_SEARCH_RERANK=0` goes back to embedding search alone.
 
 ## Architecture
 
@@ -53,7 +53,7 @@ Every local model runs on a laptop CPU, and each one kept its place on Origami's
 | Job | Model | Why this one |
 |---|---|---|
 | Embeddings | `bge-small-en-v1.5`, 384 dimensions, on the CPU | A 64 MB download that indexes 30 chunks a second and answers a query in 5 ms. `bge-base` is three times larger and scored the same |
-| Reranking, optional | Ettin-17M cross-encoder | The largest gain for the smallest cost: 42 to 55 percent for a 68 MB download and 0.4 seconds. Ettin-68M reaches 60 percent, and a search then takes 4 to 8 seconds |
+| Reranking | Ettin-17M cross-encoder | The largest gain for the smallest cost: 42 to 55 percent for a 68 MB download and 0.4 seconds. Ettin-68M reaches 60 percent, and a search then takes 4 to 8 seconds |
 | Stronger embeddings, optional | DenseOn, 149M parameters | The only embedding swap that beat the default by itself, at 53 percent. It costs 572 MB and indexes seven times slower |
 | Context blurbs, routing, notes | Claude Haiku 4.5 | Many short calls, so the cheapest capable model carries them |
 | Final answer | Claude Sonnet 4.6 | One call per question, used when the answer draws on several sources |
