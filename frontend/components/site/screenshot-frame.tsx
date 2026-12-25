@@ -3,7 +3,7 @@ import screenshotDark from "@/assets/screenshot-dark.png";
 import screenshotLight from "@/assets/screenshot-light.png";
 
 const SCREENSHOT_ALT =
-  "The Origami workspace: a Markdown editor, a rendered note and the research agent side by side";
+  "The Origami workspace: a note in the live-preview editor with the research agent beside it";
 const imageClass = "h-auto w-full rounded-[1.25rem] border border-line sm:rounded-[1.6rem]";
 
 export function ScreenshotFrame() {
@@ -19,8 +19,7 @@ export function ScreenshotFrame() {
           />
         </div>
         <figcaption className="mt-5 px-2 text-[0.95rem] text-subtle">
-          The workspace: a note in the editor, the same note rendered, and the research agent beside
-          them.
+          The workspace: a note that renders as you type, with the research agent beside it.
         </figcaption>
       </figure>
     </section>
