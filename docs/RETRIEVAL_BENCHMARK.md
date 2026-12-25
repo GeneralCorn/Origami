@@ -1,7 +1,7 @@
 # Retrieval Benchmark
 
 **Date:** 2026-12-23
-**Status:** Measured. The embedding registry in `services/embeddings.py`, the optional reranked search in `services/rag.py` and the optional neighbour lookup beside it follow from it.
+**Status:** Measured. The embedding registry in `services/embeddings.py`, the reranked search in `services/rag.py` and the neighbour lookup beside it follow from it. Reranking, eight passages and neighbours became the defaults after the answer check in section 7.
 **Question:** does a newer embedding model, a keyword lane or a reranker find the right passage more often than the search Origami ships?
 
 ---
@@ -12,9 +12,9 @@ A keyword lane fused with the dense one, followed by a small local cross-encoder
 
 A newer embedding model alone helps less and costs more. `denseon` reaches 53 percent as a pure dense search, for a 572 MB download, vectors twice as wide and indexing about seven times slower. Under the reranker the choice of embedding model stops mattering: every first stage tested lands between 55 and 57 percent. The default therefore stays `bge-small-en-v1.5`, and `denseon` is available through `EMBEDDING_MODEL`.
 
-Reranking is off by default because it adds a model download and roughly 0.4 seconds to every search. Turning it on is the recommended next step once that cost is acceptable.
+Reranking adds a 68 MB model download and roughly 0.4 seconds to every search. It shipped off for that reason and is on by default since the answer check in section 7. `ORIGAMI_SEARCH_RERANK=0` turns it off, and a search runs without it when the model cannot load.
 
-A second change needs no model. A search often lands on the chunk beside the one that holds the answer, so handing the agent the chunk on either side of each passage puts the answering passage in front of it for 65 percent of the questions instead of 55, at the same search time. `ORIGAMI_SEARCH_NEIGHBOURS=1` turns it on, and section 6 has the measurement.
+A second change needs no model. A search often lands on the chunk beside the one that holds the answer, so handing the agent the chunk on either side of each passage puts the answering passage in front of it for 65 percent of the questions instead of 55, at the same search time. It is on by default, `ORIGAMI_SEARCH_NEIGHBOURS=0` turns it off, and section 6 has the measurement.
 
 ## 2. What was measured
 
@@ -84,7 +84,7 @@ Query and passage prefixes are part of a model's contract. `mdbr-leaf-ir` falls 
 
 - **Unanswerable questions.** Asking whether the top score is low when nothing answers the question gives an AUROC of 0.59 for shipped search and 0.70 under Ettin-17M. That is better, and still too weak to refuse on.
 - **Multi-part questions.** The built path answers one in six, and the best arm in section 3 three in ten. Reading the neighbours of each passage raises that to 12 of 30 at five passages and 16 of 30 at eight. A separate search for each part does not help (section 6), because each part still has to land its exact passage in two or three places.
-- **Whether answers improve.** Every number here says whether the answering passage reached the model. Whether the written answer is then correct needs model calls on each question and has not been run.
+- **Whether answers improve.** Sections 3 and 6 say whether the answering passage reached the model. Section 7 checks the written answer on 35 of the 180 questions. A run over all of them has not been done.
 - **Context blurbs.** The benchmark store holds bare chunks. The blurb Claude Haiku writes in front of each chunk at ingest was not part of any arm, so the app with an API key set may sit above or below these numbers.
 - **Screenshots and other languages.** Neither is in this corpus. OCR text from screenshots carries interface chrome that prose does not, and `bge-small-en` is an English model.
 - **Larger rerankers on faster hardware.** Ettin-68M and the ModernBERT reranker score higher at depth 50 and are too slow on the CPU. Whether a GPU or Core ML path brings them under a second is untested.
@@ -95,12 +95,12 @@ Section 3 counts a question as answered only when the answering chunk is among t
 
 | What the agent reads per search | Reranking off | Reranking on, depth 15 | Reranking on, depth 50 | Text read |
 |---|---|---|---|---|
-| 5 passages (the default) | 0.424 | 0.549 | 0.556 | 5,500 characters |
+| 5 passages | 0.424 | 0.549 | 0.556 | 5,500 characters |
 | **5 passages and the chunk on either side of each** | 0.507 | **0.653** | 0.667 | 13,900 characters |
-| 8 passages and the chunk on either side of each | 0.556 | 0.708 | 0.708 | 21,400 characters |
+| 8 passages and the chunk on either side of each (the default) | 0.556 | 0.708 | 0.708 | 21,400 characters |
 | 15 passages, no neighbours | 0.549 | 0.625 | 0.674 | 16,500 characters |
 
-The row in bold is `ORIGAMI_SEARCH_RERANK=1` with `ORIGAMI_SEARCH_NEIGHBOURS=1`. `ORIGAMI_SEARCH_RESULTS=8` gives the row below it.
+The row in bold is reranking with `ORIGAMI_SEARCH_RESULTS=5` and `ORIGAMI_SEARCH_NEIGHBOURS=1`. The row below it, at depth 15, is what the defaults run.
 
 Four readings:
 
@@ -109,10 +109,36 @@ Four readings:
 3. **The lookup is free and the text is not.** A segment id is an Item id and an ordinal, so the neighbours are one lookup by id, and the median search stayed at 0.3 seconds. The agent's reading call receives about 2,100 more input tokens per search at five passages.
 4. **A reach of one is enough.** Five passages with two chunks on either side reach 0.694 over 20 chunks. Eight passages with one on either side reach 0.708 over the same 20.
 
-Both settings keep their old defaults, five passages and no neighbours. The numbers show the answering passage reaching the model more often. They do not show the answer improving, which is the first item in section 5 that needs model calls.
+The numbers show the answering passage reaching the model more often. Section 7 checks whether the answer then improves.
 
 Three ideas were measured on the same questions and did not pay:
 
 - **One search per part.** A current Haiku-class model, shown only the question text, stood in for a planning call. It split 24 of the 30 multi-part questions and 8 of the other 114. Searching each part and interleaving the results answered 3 more questions and lost 1 at five passages (0.549 to 0.562, p = 0.63), and changed nothing on top of neighbours (0.653 to 0.646). A two-part question is two single-passage questions, and the single-passage rate is the limit. An extra model call on every turn is not justified.
 - **A cap on passages per document.** Keeping at most three chunks from one paper lowers `hit@5` from 0.556 to 0.493 at depth 50, because the right paper usually supplies several of the best passages.
 - **A free context prefix.** Embedding each chunk with its paper's title in front gained 5 questions and lost 6 at five passages under the reranker. Adding the nearest section heading gained 9 and lost 6. Neither differs from no change (p = 1.00 and 0.61).
+
+## 7. Answers end to end
+
+Sections 3 and 6 stop at retrieval. A third round asked the running app. The backend was started with each setting below, each one received the same 35 questions through `/api/chat`, and graders that did not know which setting had produced an answer scored it against the benchmark's reference answer. The graders were Claude Sonnet instances, and a mechanical check of the numeric answers agreed with them. The index was the bare-chunk store from section 3.
+
+The 35 questions are a stratified sample. Of the 29 answerable ones, 8 are questions only the full setting retrieves in section 6, 8 are questions neighbours alone add, 8 are questions every setting retrieves, and 5 are questions none does. Six unanswerable questions complete the set. The raw counts therefore overstate the gap on the whole benchmark.
+
+| Setting, scored on the 29 answerable questions | Correct | Partly | Wrong | Declined | A searched turn |
+|---|---|---|---|---|---|
+| Embedding search, 5 passages (the old defaults) | 6 | 4 | 5 | 14 | 9.0 s, 1.1 cents |
+| The same with neighbours | 9 | 4 | 3 | 13 | 9.3 s, 1.4 cents |
+| Reranking, 8 passages, neighbours | 18 | 2 | 2 | 7 | 12.6 s, 1.8 cents |
+| **The same with the router change below (the defaults)** | **24** | 1 | 0 | 4 | 13.6 s, 1.9 cents |
+
+Four readings:
+
+1. **Retrieval turns into answers.** Across the first three settings the answering chunk reached the model on 31 searched turns, and 29 of those answers were correct. Under the full setting it was 17 of 17, so the extra text did not cost accuracy.
+2. **Wrong answers fall.** A turn that lacks the passage usually says so. Five answers were wrong under the old defaults, two under the full setting and none after the router change.
+3. **Unanswerable questions do not move.** Four of the six were declined under every setting, and the two out-of-corpus questions were answered from general knowledge each time.
+4. **The price is about 4 seconds and 0.8 cents on a searched turn.**
+
+The first three rows share a loss that no search setting touches. The classifier that picks a route sent 8 of the 35 questions to `fast_fact`, which answers without opening the library, and none of the 7 answerable ones was answered correctly. Over the whole benchmark it sent 27 of the 144 answerable questions there: 20 of the 30 written as a bare list of keywords, 3 of the 12 written as an agent's lookup, and 4 of the 102 written as questions.
+
+The classify prompt now names a bare list of identifiers as a lookup, sends research and technical questions to search, and breaks ties toward search. With that prompt none of the 144 skips search. Sixteen control messages route as intended, as they did before: greetings, arithmetic and requests to reformat an earlier answer stay on `fast_fact`, and four lookups reach search. Six of the seven questions that had skipped search are now answered correctly, and on the 27 questions searched both times every verdict in the last row matches the row above it.
+
+Three limits apply. The sample is 35 questions. The benchmark that exposed the routing loss also shaped the new prompt, so its count of zero is in-sample and the control messages are the independent check. Reweighting each stratum to its share of the benchmark puts the old defaults near 25 percent correct and the new ones near 72, from five to eight questions per stratum.

@@ -21,11 +21,13 @@ ranking", and none of them a model call:
 Metadata filters compose, so the agent (or a library view) can scope a
 search to screenshots, to OCR text, or to a set of items.
 
-With ORIGAMI_SEARCH_RERANK on, two more stages run before those
-adjustments. A keyword lane (services/keyword_index.py) is fused with the
-dense ranking, and a local cross-encoder (services/reranker.py) scores
-each surviving passage against the query. The keyword lane ranks what the
-exact-token lookup only finds, so the lookup is skipped in that mode.
+With ORIGAMI_SEARCH_RERANK on, as it is by default, two more stages run
+before those adjustments. A keyword lane (services/keyword_index.py) is
+fused with the dense ranking, and a local cross-encoder
+(services/reranker.py) scores each surviving passage against the query.
+The keyword lane ranks what the exact-token lookup only finds, so the
+lookup is skipped in that mode. When the cross-encoder cannot load, the
+search runs as it does with reranking off.
 
 with_neighbours widens a result list after it is ranked: each text hit
 comes back with the segments on either side of it.
@@ -43,7 +45,7 @@ from typing import Any
 from config import RERANK_DEPTH, SEARCH_RERANK
 from services.chroma import get_collection
 from services.keyword_index import keyword_search
-from services.reranker import relevance
+from services.reranker import RerankerUnavailable, relevance
 from services.schema import read_schema_fields, segment_id
 
 logger = logging.getLogger(__name__)
@@ -232,14 +234,15 @@ def _fuse_and_score(
     file_ids: list[str] | None,
     source_types: list[str] | None,
     modalities: list[str] | None,
-) -> dict[str, dict]:
+) -> dict[str, dict] | None:
     """The keyword lane and the cross-encoder, for a search with reranking on.
 
     The two lanes are fused by reciprocal rank, which reads only the
     order each lane returned and so never compares a cosine with a BM25
     score. The cross-encoder's score then replaces the cosine, already
     in the 0 to 1 range, so the chrome and length adjustments apply to
-    it unchanged.
+    it unchanged. None comes back when the cross-encoder cannot load,
+    and the search then runs as it does with reranking off.
     """
     keyword_ids = keyword_search(collection, query, FUSION_DEPTH, file_ids, source_types, modalities)
     fused: dict[str, float] = defaultdict(float)
@@ -248,14 +251,20 @@ def _fuse_and_score(
             fused[record_id] += 1.0 / (RRF_K + rank + 1)
     chosen = sorted(fused, key=fused.__getitem__, reverse=True)[:depth]
 
-    missing = [record_id for record_id in chosen if record_id not in dense]
+    pool = dict(dense)
+    missing = [record_id for record_id in chosen if record_id not in pool]
     if missing:
         stored = collection.get(ids=missing, include=["metadatas", "documents"])
         for position, record_id in enumerate(stored["ids"]):
-            dense[record_id] = _hit(record_id, stored["documents"][position], stored["metadatas"][position], 0.0, position)
+            pool[record_id] = _hit(record_id, stored["documents"][position], stored["metadatas"][position], 0.0, position)
 
-    candidates = [dense[record_id] for record_id in chosen if record_id in dense]
-    for hit, score in zip(candidates, relevance(query, [hit["text"] for hit in candidates])):
+    candidates = [pool[record_id] for record_id in chosen if record_id in pool]
+    try:
+        scores = relevance(query, [hit["text"] for hit in candidates])
+    except RerankerUnavailable as exc:
+        logger.warning("Reranker unavailable, searching without it: %s", exc)
+        return None
+    for hit, score in zip(candidates, scores):
         hit["score"] = score
     return {hit["id"]: hit for hit in candidates}
 
@@ -297,7 +306,12 @@ async def vector_search(
         record_id = ids[0][position] if ids and ids[0] else f"{metadata.get('file_id', '')}-{position}"
         hits[record_id] = _hit(record_id, doc, metadata, 1 - distance, position)
 
-    tokens = [] if SEARCH_RERANK else exact_tokens(query)
+    scored = None
+    if SEARCH_RERANK:
+        depth = max(RERANK_DEPTH, n_results)
+        scored = await asyncio.to_thread(_fuse_and_score, collection, query, hits, depth, file_ids, source_types, modalities)
+
+    tokens = exact_tokens(query) if scored is None else []
     for token in tokens:
         try:
             exact = collection.get(
@@ -318,12 +332,8 @@ async def vector_search(
                 hits[record_id] = _hit(record_id, doc, metadata, EXACT_MATCH_FLOOR, position)
             hits[record_id]["matched_token"] = token
 
-    if SEARCH_RERANK:
-        depth = max(RERANK_DEPTH, n_results)
-        hits = await asyncio.to_thread(_fuse_and_score, collection, query, hits, depth, file_ids, source_types, modalities)
-
     counts, item_count = line_frequency(collection)
-    return rerank(list(hits.values()), counts, item_count)[:n_results]
+    return rerank(list((hits if scored is None else scored).values()), counts, item_count)[:n_results]
 
 
 def _window(hit: dict[str, Any], reach: int) -> list[str]:

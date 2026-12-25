@@ -16,6 +16,7 @@ chose this model over the smaller ones fastembed ships.
 import json
 import math
 import struct
+import time
 from functools import lru_cache
 from pathlib import Path
 
@@ -35,6 +36,13 @@ LAYER_NORM_EPSILON = 1e-5
 # for a question the library cannot answer near 0.4.
 LOGIT_CENTRE = 8.0
 LOGIT_SCALE = 2.0
+RETRY_AFTER_S = 300.0
+
+_retry_at = 0.0
+
+
+class RerankerUnavailable(RuntimeError):
+    """The cross-encoder could not be downloaded or loaded."""
 
 _erf = np.vectorize(math.erf)
 
@@ -97,9 +105,27 @@ def _cross_encoder():
     return tokenizer, session, _head(folder)
 
 
+def _loaded():
+    """The cross-encoder, or RerankerUnavailable when it cannot be had.
+
+    The model is a download, so a first launch with no network, or a
+    network that blocks the hub, fails here. A failed load is not tried
+    again for five minutes: a blocked connection takes seconds to time
+    out, and every search would otherwise wait on it.
+    """
+    global _retry_at
+    if time.monotonic() < _retry_at:
+        raise RerankerUnavailable("the last load failed and is not retried yet")
+    try:
+        return _cross_encoder()
+    except Exception as exc:
+        _retry_at = time.monotonic() + RETRY_AFTER_S
+        raise RerankerUnavailable(str(exc)) from exc
+
+
 def _logits(query: str, passages: list[str]) -> np.ndarray:
     """One logit per passage. Pairs are batched by length so padding stays small."""
-    tokenizer, session, head = _cross_encoder()
+    tokenizer, session, head = _loaded()
     wanted = {model_input.name for model_input in session.get_inputs()}
     lengths = [sum(encoding.attention_mask) for encoding in tokenizer.encode_batch([(query, passage) for passage in passages])]
     order = np.argsort(lengths)[::-1]
