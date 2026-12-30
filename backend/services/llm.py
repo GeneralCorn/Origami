@@ -42,6 +42,7 @@ class Purpose(StrEnum):
     FAST_FACT = "fast_fact"
     ANALYZE = "analyze"
     REVIEW = "review"
+    REWORD = "reword"
     FINAL_RESPONSE = "final_response"
     CONTEXTUALIZE = "contextualize"
 
@@ -219,6 +220,7 @@ _SPECS: dict[Purpose, ModelSpec] = {
     # refined query. 256 bounds the worst case; output is billed on actual
     # tokens, so this is not itself a saving.
     Purpose.REVIEW: ModelSpec(HAIKU_MODEL, 256, 0.0),
+    Purpose.REWORD: ModelSpec(HAIKU_MODEL, 128, 0.0),
     Purpose.CONTEXTUALIZE: ModelSpec(HAIKU_MODEL, 100, 0.0),
 }
 
@@ -252,24 +254,34 @@ def resolve_model(purpose: Purpose, route: str, *, has_notes: bool = True) -> Mo
     return _SPECS[purpose]
 
 
+def max_passes_for(max_loops: int) -> int:
+    """Retrieve and analyze passes one turn on a graph route may make.
+
+    A first pass that reads passages and takes no notes from them earns one
+    more under a reworded query, whatever the route's loop count, so the
+    bound is never below two.
+    """
+    return max(max_loops, 2)
+
+
 def max_calls_for(route: str, max_loops: int) -> int:
     """Upper bound on model calls for one interactive turn.
 
     fast_fact is the classifier plus one answer. Every other route is the
-    classifier, one analyze per loop, one review per loop after the first
-    (the last pass needs no continue-decision), and one final synthesis.
+    classifier, one analyze per pass, one call between passes (a review,
+    or the rewording that follows an empty first pass; the last pass needs
+    no continue-decision), and one final synthesis.
 
-    The review term is floored at zero. Written as 2 * max_loops + 1 it
-    silently subtracted a call at max_loops=0, returning 1, one below the
-    two calls (classify + final_response) every graph route makes before
-    max_loops is even consulted, because it is only read in review_node
-    and review_node runs after retrieve -> analyze. config._parse_loops now
-    refuses 0 for the graph routes, so this is the second of two floors
-    rather than the only one.
+    The bound is on what a turn may spend, not on what it usually does: a
+    normal_rag turn whose first search finds something still makes three
+    calls. Because max_passes_for never returns less than two, the ceiling
+    cannot fall below the calls a graph route makes before max_loops is
+    read, which the old 2 * max_loops + 1 did at max_loops=0.
     """
     if route == "fast_fact":
         return 2
-    return 1 + max_loops + max(0, max_loops - 1) + 1
+    passes = max_passes_for(max_loops)
+    return 1 + passes + (passes - 1) + 1
 
 
 _INTERACTIVE_ORIGIN = "interactive"
@@ -370,6 +382,7 @@ _STUB_TEXT: dict[Purpose, str] = {
     # Deliberately never COMPLETE: a stubbed review that keeps asking for
     # another pass is what makes the loop ceiling the thing under test.
     Purpose.REVIEW: "INCOMPLETE: stubbed refined query",
+    Purpose.REWORD: "stubbed reworded query",
     Purpose.FINAL_RESPONSE: '{"action": "chat", "message": "Stubbed final answer."}',
     Purpose.CONTEXTUALIZE: "Stubbed context blurb situating this chunk.",
 }

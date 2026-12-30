@@ -1,7 +1,7 @@
 # Retrieval Benchmark
 
 **Date:** 2026-12-23
-**Status:** Measured. The embedding registry in `services/embeddings.py`, the reranked search in `services/rag.py` and the neighbour lookup beside it follow from it. Reranking, eight passages and neighbours became the defaults after the answer check in section 7.
+**Status:** Measured. The embedding registry in `services/embeddings.py`, the reranked search in `services/rag.py` and the neighbour lookup beside it follow from it. Reranking, eight passages and neighbours became the defaults after the answer check in section 7. The second search and the wording for answers that do not come from the library follow from section 8.
 **Question:** does a newer embedding model, a keyword lane or a reranker find the right passage more often than the search Origami ships?
 
 ---
@@ -82,9 +82,9 @@ Query and passage prefixes are part of a model's contract. `mdbr-leaf-ir` falls 
 
 ## 5. What is not settled
 
-- **Unanswerable questions.** Asking whether the top score is low when nothing answers the question gives an AUROC of 0.59 for shipped search and 0.70 under Ettin-17M. That is better, and still too weak to refuse on.
+- **Unanswerable questions.** Asking whether the top score is low when nothing answers the question gives an AUROC of 0.59 for shipped search and 0.70 under Ettin-17M. That is better, and still too weak to refuse on. The agent therefore refuses on what it read and not on a score: an answer written without a single note says so, and section 8 has the count.
 - **Multi-part questions.** The built path answers one in six, and the best arm in section 3 three in ten. Reading the neighbours of each passage raises that to 12 of 30 at five passages and 16 of 30 at eight. A separate search for each part does not help (section 6), because each part still has to land its exact passage in two or three places.
-- **Whether answers improve.** Sections 3 and 6 say whether the answering passage reached the model. Section 7 checks the written answer on 35 of the 180 questions. A run over all of them has not been done.
+- **Whether answers improve.** Sections 3 and 6 say whether the answering passage reached the model. Section 7 checks the written answer on 35 of the 180 questions and section 8 on all of them. What stays open is the miss that still produces notes. On 22 of the 42 questions whose first search lacks the passage, the agent takes notes from nearby text and never searches again.
 - **Context blurbs.** The benchmark store holds bare chunks. The blurb Claude Haiku writes in front of each chunk at ingest was not part of any arm, so the app with an API key set may sit above or below these numbers.
 - **Screenshots and other languages.** Neither is in this corpus. OCR text from screenshots carries interface chrome that prose does not, and `bge-small-en` is an English model.
 - **Larger rerankers on faster hardware.** Ettin-68M and the ModernBERT reranker score higher at depth 50 and are too slow on the CPU. Whether a GPU or Core ML path brings them under a second is untested.
@@ -142,3 +142,53 @@ The first three rows share a loss that no search setting touches. The classifier
 The classify prompt now names a bare list of identifiers as a lookup, sends research and technical questions to search, and breaks ties toward search. With that prompt none of the 144 skips search. Sixteen control messages route as intended, as they did before: greetings, arithmetic and requests to reformat an earlier answer stay on `fast_fact`, and four lookups reach search. Six of the seven questions that had skipped search are now answered correctly, and on the 27 questions searched both times every verdict in the last row matches the row above it.
 
 Three limits apply. The sample is 35 questions. The benchmark that exposed the routing loss also shaped the new prompt, so its count of zero is in-sample and the control messages are the independent check. Reweighting each stratum to its share of the benchmark puts the old defaults near 25 percent correct and the new ones near 72, from five to eight questions per stratum.
+
+## 8. The whole benchmark, a second search and answers from outside the library
+
+Section 7 scored 35 questions. The same check then ran on all 180 under the shipped defaults, with the same blind grading. The run cost $3.47, and a turn took 14 seconds at the median.
+
+| The 144 answerable questions | Correct | Partly | Wrong | Declined |
+|---|---|---|---|---|
+| All | 99 (69 percent) | 13 | 7 | 25 |
+| The first search held the answering passage, 102 | 93 (91 percent) | 6 | 1 | 2 |
+| It did not, 42 | 6 (14 percent) | 7 | 6 | 23 |
+
+Reading is not the weak step. When the passage reaches the model the answer is right nine times in ten, and almost every loss sits in the 42 questions whose search missed. Questions written as keywords or identifiers score 26 of 30, questions written in a reader's own words 66 of 102, and near-duplicate papers are told apart on 23 of 24.
+
+The 36 unanswerable questions split by kind. A question about a paper that is not in the library was declined 5 times in 6, and a question the library's papers nearly answer 16 times in 18. A question about a subject the library does not hold at all was declined once in 12. The search took no notes on any of the 12, and on 10 the agent then answered from the model's own knowledge without saying so.
+
+### Saying where an answer came from
+
+When no search takes a note, the answer step is now told that the library held nothing relevant. It answers from the conversation or the open note when those hold the answer. Otherwise it opens by saying that the library does not cover the question, and labels anything it adds as general knowledge. A turn that writes into a note keeps its action, and its confirmation says that the text is general knowledge. The table grades the old and new answers together.
+
+| The 36 unanswerable questions | Declined | General knowledge, labelled | Answered without a label |
+|---|---|---|---|
+| Before | 22 | 3 | 11 |
+| After | 20 | 15 | 1 |
+
+All 12 questions about a subject outside the library are now labelled. Two answers that used to decline now add a labelled general answer, which is the cost of the wording. The one unlabelled answer left took notes from a nearby passage, so the new wording never applied to it.
+
+### Searching a second time
+
+Three ways to search again were scored on the 42 questions whose first search missed. A hit means that the first and second reads together cover the answering passage.
+
+| Second search | Misses recovered, of 42 |
+|---|---|
+| The next eight passages under the same query | 7 |
+| A query reworded by Claude Haiku into the terms a paper would use | 12 |
+| A passage Claude Haiku writes as if it answered the question | 6 to 8 |
+
+Rewording is the best of the three, and its count depends on the prompt. The shipped prompt recovers 12 in every run. A draft with the same instructions in a different layout recovered 16, because a search is sensitive to single words in the query.
+
+The agent now rewords the question and searches once more when a first pass reads passages and takes no notes, on every route. The passages are still judged against the question as the user wrote it. On the benchmark 53 of the 180 turns take that path: 21 answerable questions and 32 unanswerable ones. The table covers the 42 questions whose first search missed and one more whose first pass took no notes.
+
+| The 43 answerable questions that were asked again | Correct | Partly | Wrong | Declined |
+|---|---|---|---|---|
+| Before | 7 | 6 | 7 | 23 |
+| After | 10 | 9 | 6 | 18 |
+
+The second search found passages for 7 of the 21 answerable turns, and those went from seven declined answers to three correct, two partly correct and two declined. No answer got worse. The 22 questions that did not take the new path moved by one verdict, which is the noise between two runs of the same code. With the other 101 questions counted as first graded, the benchmark moves from 100 to 103 correct of 144.
+
+A turn that searches twice takes 11.3 seconds and 2.4 cents at the median, against 7.5 seconds and 1.2 cents before. A turn whose first search takes notes costs what it did. The ceiling on model calls for an ordinary turn rises from three to five, and a deep research turn stays at seven because the rewording takes the place of its first review.
+
+Three limits apply. Old and new answers were graded together and blind, and the graders gave 76 of 79 old answers the verdict they had received in the first grading, so one verdict of difference is not a result. The count for rewording is in-sample and moves by about four questions with the wording of the prompt. The second search reaches less than half of the misses: 22 of the 42 take notes from nearby passages on the first pass and never search again, and 7 of the 12 questions the rewording recovers are among them.

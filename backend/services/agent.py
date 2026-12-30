@@ -28,13 +28,16 @@ from prompts import (
     EDIT_PROTOCOL,
     FAST_FACT_PROMPT,
     FINAL_RESPONSE_WITH_ACTIONS_PROMPT,
+    NO_FINDINGS,
+    NO_FINDINGS_EDIT,
     REVIEW_PROMPT,
+    REWORD_PROMPT,
 )
 from routes.notes import create_note_file, append_to_note
 from services.rag import vector_search, with_neighbours
 from config import LOOPS_BY_ROUTE, NOTES_DIR, SEARCH_NEIGHBOURS, SEARCH_RESULTS
 from services import usage
-from services.llm import Budget, ModelResult, Prompt, Purpose, complete
+from services.llm import Budget, ModelResult, Prompt, Purpose, complete, max_passes_for
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +61,10 @@ class ResearchState(TypedDict):
     messages: list[dict[str, str]]
     current_note: str
     current_query: str
+    # What the next search asks for. Rewording after an empty first pass
+    # changes only this, so analysis still judges passages against
+    # current_query. A review's refinement replaces both.
+    search_query: str
     research_notes: list[str]
     # Rendered excerpt blocks, not bare chunk text: each one carries the
     # header _excerpt_block writes. See that function for why.
@@ -244,7 +251,7 @@ def _excerpt_block(index: int, chunk: dict[str, Any]) -> str:
 async def retrieve_node(state: ResearchState) -> ResearchState:
     """Retrieve relevant contextualized chunks from ChromaDB."""
     t0 = time.perf_counter()
-    query = state["current_query"]
+    query = state["search_query"]
 
     chunks = await vector_search(query, n_results=SEARCH_RESULTS, file_ids=state.get("scope"))
     chunks = with_neighbours(chunks, SEARCH_NEIGHBOURS)
@@ -348,7 +355,29 @@ async def review_node(state: ResearchState) -> ResearchState:
     # passes and N-1 review calls. The last pass needs no continue-decision,
     # and spending a Haiku call to ask whether to loop again when no budget
     # remains would be pure waste. normal_rag therefore never calls review.
+    # The reworded second search below is the one case that adds a pass.
     state["loop_count"] += 1
+
+    # A first pass that read passages and took no notes gets one more search
+    # under different words, on every route. A search that returns nothing
+    # is not retried. docs/RETRIEVAL_BENCHMARK.md section 8 has what the
+    # second search recovers.
+    if state["loop_count"] == 1 and state["retrieved_excerpts"] and not state["research_notes"]:
+        prompt = Prompt.render(REWORD_PROMPT, {"original_question": state["current_query"]})
+        result = await complete(
+            Purpose.REWORD, prompt, state["budget"], loop=state["loop_count"]
+        )
+        _account(state, result)
+        reworded = result.text.strip()
+        if reworded:
+            state["search_query"] = reworded
+            _emit_event(state, "reasoning", f"Nothing relevant yet. Searching again: {reworded}",
+                        meta=_call_meta(result))
+        else:
+            state["is_complete"] = True
+        logger.info("[LATENCY] review_node: %.3fs (reword call, complete=%s)",
+                    time.perf_counter() - t0, state["is_complete"])
+        return state
 
     if state["loop_count"] >= state.get("max_loops", DEFAULT_MAX_LOOPS):
         state["is_complete"] = True
@@ -380,6 +409,7 @@ async def review_node(state: ResearchState) -> ResearchState:
         refined = review.replace("INCOMPLETE:", "").strip()
         if refined and len(refined) > 5:
             state["current_query"] = refined
+            state["search_query"] = refined
             _emit_event(state, "reasoning", f"Refining search: {refined}",
                         meta=_call_meta(result))
         else:
@@ -564,7 +594,12 @@ async def final_response_node(state: ResearchState) -> ResearchState:
     """Synthesize a final answer from all research notes + conversation context."""
     t0 = time.perf_counter()
 
-    notes_text = "\n".join(f"- {n}" for n in state["research_notes"]) if state["research_notes"] else "No specific research findings."
+    if state["research_notes"]:
+        notes_text = "\n".join(f"- {n}" for n in state["research_notes"])
+    elif state["allow_edits"]:
+        notes_text = f"{NO_FINDINGS}\n\n{NO_FINDINGS_EDIT}"
+    else:
+        notes_text = NO_FINDINGS
     history = "\n".join(f"{m['role']}: {m['content']}" for m in state["messages"][-6:])
     active_notes = state["current_note"][:2000] if state["current_note"] else "No active notes."
 
@@ -842,6 +877,7 @@ def _initial_state(
         "messages": messages,
         "current_note": current_note,
         "current_query": user_query,
+        "search_query": user_query,
         "research_notes": [],
         "retrieved_excerpts": [],
         "tainted": False,
@@ -910,10 +946,10 @@ async def stream_research_agent(
     # max_loops is enforced in exactly one place, review_node. If that node
     # ever raises or is bypassed, the graph would loop to LangGraph's
     # default recursion_limit of 25 instead — roughly eight unbudgeted
-    # analyze passes. Each loop is four nodes (retrieve, analyze,
+    # analyze passes. Each pass is four nodes (retrieve, analyze,
     # save_notes, review) plus one final_response superstep, so this is the
     # route's own shape with one superstep of headroom.
-    config = {"recursion_limit": 4 * max_loops + 2}
+    config = {"recursion_limit": 4 * max_passes_for(max_loops) + 2}
 
     async for state_update in research_agent.astream(state, config=config):
         # Each state_update is a dict of {node_name: updated_state}

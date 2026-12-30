@@ -139,10 +139,9 @@ _DEFAULT_LOOPS_BY_ROUTE: dict[str, int] = {
 # Per-route lower bound. fast_fact bypasses the graph entirely, so its loop
 # count is never read and 0 is the honest value. Every other route runs
 # retrieve -> analyze -> save_notes -> review before max_loops is consulted
-# at all, so 0 there is not a cheaper policy but a broken one: it sets the
-# call ceiling below the calls the pipeline has already made and drops the
-# graph's recursion_limit below one pass, and the turn dies with
-# CallBudgetExceeded or GraphRecursionError on every query, forever.
+# at all, so 0 there cannot buy a cheaper turn than 1 does. The floor says
+# so, instead of letting an override promise a pass count below the one
+# the pipeline has already made.
 _MIN_LOOPS_BY_ROUTE: dict[str, int] = {
     "fast_fact": 0,
     "normal_rag": 1,
@@ -156,7 +155,7 @@ def _parse_loops(raw: str) -> dict[str, int]:
     Every value is clamped to _MIN_LOOPS_BY_ROUTE..MAX_LOOPS_CLAMP because
     this is the only knob that multiplies the per-turn call count: an
     unclamped typo would bill an unbounded number of retrieval passes, and
-    a value below the floor would break the route outright. Unparseable
+    a value below the floor asks for less than one pass. Unparseable
     entries and unknown route names are dropped rather than raising, so a
     bad override degrades to the default policy instead of failing startup.
     The clamp is logged, so an override that did not take effect is

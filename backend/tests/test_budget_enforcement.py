@@ -16,6 +16,7 @@ from prompts import (
     FAST_FACT_PROMPT,
     FINAL_RESPONSE_WITH_ACTIONS_PROMPT,
     REVIEW_PROMPT,
+    REWORD_PROMPT,
 )
 from services.llm import (
     CONTEXT_FIELDS,
@@ -32,7 +33,7 @@ from services.llm import (
 
 _BACKEND = Path(__file__).resolve().parent.parent
 
-# The six real prompts with the field sets their call sites actually pass.
+# The seven real prompts with the field sets their call sites actually pass.
 _REAL_PROMPTS: dict[Purpose, tuple[str, dict[str, str], str]] = {
     Purpose.CLASSIFY: (
         CLASSIFY_PROMPT,
@@ -52,6 +53,11 @@ _REAL_PROMPTS: dict[Purpose, tuple[str, dict[str, str], str]] = {
     Purpose.REVIEW: (
         REVIEW_PROMPT,
         {"original_question": "q", "notes_text": "n"},
+        "format",
+    ),
+    Purpose.REWORD: (
+        REWORD_PROMPT,
+        {"original_question": "q"},
         "format",
     ),
     Purpose.FINAL_RESPONSE: (
@@ -80,7 +86,7 @@ def _render(purpose: Purpose) -> Prompt:
 
 @pytest.mark.parametrize("purpose", [
     Purpose.CLASSIFY, Purpose.FAST_FACT, Purpose.ANALYZE,
-    Purpose.REVIEW, Purpose.FINAL_RESPONSE,
+    Purpose.REVIEW, Purpose.REWORD, Purpose.FINAL_RESPONSE,
 ])
 async def test_background_budget_refuses_session_state(purpose):
     budget = Budget.background("digest", max_calls=10)
