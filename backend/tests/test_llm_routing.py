@@ -14,7 +14,7 @@ from services.llm import Purpose, resolve_model
 _ROUTES = ["fast_fact", "normal_rag", "deep_research"]
 _NEVER_SONNET = [
     Purpose.CLASSIFY, Purpose.FAST_FACT, Purpose.ANALYZE,
-    Purpose.REVIEW, Purpose.CONTEXTUALIZE,
+    Purpose.REVIEW, Purpose.REWORD, Purpose.CONTEXTUALIZE,
 ]
 
 
@@ -62,6 +62,7 @@ def test_cheap_final_is_off_by_default():
     (Purpose.FAST_FACT, 1024, 0.3),
     (Purpose.ANALYZE, 2048, 0.0),
     (Purpose.REVIEW, 256, 0.0),
+    (Purpose.REWORD, 128, 0.0),
     (Purpose.CONTEXTUALIZE, 100, 0.0),
 ])
 def test_output_ceilings_and_temperatures(purpose, max_tokens, temperature):

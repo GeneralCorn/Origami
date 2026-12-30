@@ -30,7 +30,7 @@ Origami uses Anthropic's Contextual Retrieval. Each chunk is embedded together w
 2. **Add context.** Claude Haiku writes a blurb of up to 100 tokens that places the chunk in its document. The blurb is stored in front of the chunk.
 3. **Embed.** `bge-small-en-v1.5` embeds blurb and chunk together on the CPU, and Chroma keeps the vector on disk.
 4. **Search.** The question is embedded the same way and matched by cosine similarity. A question that carries an exact token, such as a model name or a paper id, also runs a text lookup, because embeddings lose those.
-5. **Answer.** Claude Haiku routes the question, reads the passages, takes notes and decides whether to search again. The answer is written from those notes and cites its passages.
+5. **Answer.** Claude Haiku routes the question, reads the passages, takes notes and decides whether to search again. A search that yields no notes runs once more under a reworded query. The answer is written from those notes and cites its passages, and an answer with no notes behind it says that the library does not cover the question.
 
 Screenshots skip step 2. Apple Vision reads their text on the device, and search demotes lines that repeat across many screenshots, since those are interface furniture.
 

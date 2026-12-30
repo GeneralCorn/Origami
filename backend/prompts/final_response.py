@@ -42,6 +42,22 @@ Requirements:
 - Escape special characters in strings: newlines as \n, quotes as \"
 - "message" should be thorough and use markdown (headings, lists, bold, math)"""
 
+# The findings section when no search turned up a relevant passage. Under
+# the old "No specific research findings." the model answered from its own
+# knowledge and said nothing about where the answer came from, on 10 of the
+# benchmark's 12 questions about subjects outside the library.
+# docs/RETRIEVAL_BENCHMARK.md section 8 has the count.
+NO_FINDINGS = """\
+None. The search of the user's library found no passage relevant to this request.
+
+If the conversation history or the user's active notes are enough to answer, answer from those. Otherwise open your message by telling the user that nothing in their library covers this. You may then answer from general knowledge, and if you do, say plainly that the answer is general knowledge and does not come from their documents. Never present anything as coming from their documents."""
+
+# Follows NO_FINDINGS when edits are allowed. Without it a request to add
+# a section to a note came back as a chat answer, and EDIT_PROTOCOL's
+# confirmation under 15 words left no room to say where the text came from.
+NO_FINDINGS_EDIT = """\
+None of this changes which action fits the request. When the user asked for an "edit" or a "create", still write the content they asked for. If that content is general knowledge, the confirmation in "message" must say that the library had nothing on this and that the content is general knowledge. That confirmation may run to 30 words."""
+
 FINAL_RESPONSE_WITH_ACTIONS_PROMPT = r"""You are a helpful AI research assistant embedded in a note-taking app. The user's currently open note is "{active_note_title}".
 
 ## Conversation History

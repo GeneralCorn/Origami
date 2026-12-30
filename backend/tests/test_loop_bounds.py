@@ -23,10 +23,18 @@ def _counts() -> dict[str, int]:
     return out
 
 
-async def _run(monkeypatch, route: str, query: str = "what does the paper say about scaling") -> dict[str, int]:
+async def _run(
+    monkeypatch,
+    route: str,
+    query: str = "what does the paper say about scaling",
+    searched: list[str] | None = None,
+    allow_edits: bool = False,
+) -> dict[str, int]:
     from services import agent
 
     async def fake_search(q, n_results=5, file_ids=None):
+        if searched is not None:
+            searched.append(q)
         return [
             {
                 "text": f"chunk {i} about scaling",
@@ -55,7 +63,7 @@ async def _run(monkeypatch, route: str, query: str = "what does the paper say ab
 
     monkeypatch.setattr(agent, "classify_query", fake_classify)
 
-    async for _ in agent.stream_research_agent([{"role": "user", "content": query}]):
+    async for _ in agent.stream_research_agent([{"role": "user", "content": query}], allow_edits=allow_edits):
         pass
     return _counts()
 
@@ -76,7 +84,53 @@ async def test_normal_rag_is_three_calls_and_never_reviews(monkeypatch):
     counts = await _run(monkeypatch, "normal_rag")
     assert counts == {"classify": 1, "analyze": 1, "final_response": 1}
     assert "review" not in counts
-    assert sum(counts.values()) == max_calls_for("normal_rag", 1) == 3
+    assert sum(counts.values()) == 3
+
+
+async def test_a_first_pass_with_no_findings_searches_again_reworded(monkeypatch):
+    """The one case where normal_rag spends its whole ceiling.
+
+    The second search runs on the rewording, the analyzer still judges
+    against what the user asked, and the final call is told that the
+    library had nothing.
+    """
+    from prompts import NO_FINDINGS
+    from services import llm
+
+    monkeypatch.setitem(llm._STUB_TEXT, llm.Purpose.ANALYZE, "NO_RELEVANT_INFO")
+    searched: list[str] = []
+    counts = await _run(monkeypatch, "normal_rag", searched=searched)
+
+    assert counts == {"classify": 1, "analyze": 2, "reword": 1, "final_response": 1}
+    assert sum(counts.values()) == max_calls_for("normal_rag", 1) == 5
+    assert searched == ["what does the paper say about scaling", "stubbed reworded query"]
+
+    analyses = [json.loads(path.read_text()) for path in sorted(usage.REQUESTS_DIR.glob("*-analyze.json"))]
+    assert all("what does the paper say about scaling" in json.dumps(request["messages"]) for request in analyses)
+    final = json.loads(next(usage.REQUESTS_DIR.glob("*-final_response.json")).read_text())
+    assert NO_FINDINGS in final["messages"][0]["content"]
+
+
+@pytest.mark.parametrize("allow_edits", [False, True])
+async def test_only_edit_mode_is_told_how_to_confirm_what_it_writes(monkeypatch, allow_edits):
+    """A confirmation under 15 words has no room for the source of an edit."""
+    from prompts import NO_FINDINGS_EDIT
+    from services import llm
+
+    monkeypatch.setitem(llm._STUB_TEXT, llm.Purpose.ANALYZE, "NO_RELEVANT_INFO")
+    await _run(monkeypatch, "normal_rag", allow_edits=allow_edits)
+
+    final = json.loads(next(usage.REQUESTS_DIR.glob("*-final_response.json")).read_text())
+    assert (NO_FINDINGS_EDIT in final["messages"][0]["content"]) is allow_edits
+
+
+async def test_deep_research_rewords_in_place_of_its_first_review(monkeypatch):
+    from services import llm
+
+    monkeypatch.setitem(llm._STUB_TEXT, llm.Purpose.ANALYZE, "NO_RELEVANT_INFO")
+    counts = await _run(monkeypatch, "deep_research")
+
+    assert counts == {"classify": 1, "analyze": 2, "reword": 1, "final_response": 1}
 
 
 async def test_deep_research_is_seven_calls(monkeypatch):
@@ -99,6 +153,7 @@ async def test_no_chunks_skips_analyze_and_downgrades_the_final_call(monkeypatch
 
     counts = _counts()
     assert "analyze" not in counts
+    assert "reword" not in counts
     assert counts["final_response"] == 1
 
     rows = [json.loads(line) for line in usage.ledger_path().read_text().splitlines()]
@@ -108,7 +163,7 @@ async def test_no_chunks_skips_analyze_and_downgrades_the_final_call(monkeypatch
 
 async def test_call_ceiling_matches_the_policy_table():
     assert max_calls_for("fast_fact", 0) == 2
-    assert max_calls_for("normal_rag", 1) == 3
+    assert max_calls_for("normal_rag", 1) == 5
     assert max_calls_for("deep_research", 3) == 7
 
 
@@ -125,9 +180,9 @@ def test_call_ceiling_never_dips_below_the_structural_minimum(max_loops):
         assert max_calls_for(route, max_loops) >= 2
 
 
-def test_a_zero_loop_ceiling_is_exactly_classify_plus_final():
-    assert max_calls_for("normal_rag", 0) == 2
-    assert max_calls_for("deep_research", 0) == 2
+def test_a_zero_loop_ceiling_still_covers_the_reworded_pass():
+    assert max_calls_for("normal_rag", 0) == 5
+    assert max_calls_for("deep_research", 0) == 5
 
 
 def test_env_override_is_clamped():
